@@ -1,0 +1,8 @@
+  .rodata.str1.1: 48894 strings; 7 differ in counter digits only; the arrangement differs
+  .comment: 2 strings; 0 differ in counter digits only; the bytes are identical
+  .rodata.str1.16: 10 strings; 0 differ in counter digits only; the bytes are identical
+  168 sections with bytes are byte-identical
+  .data: 24 bytes, all digits of generated names inside 1 tracepoint format string(s) (print_fmt_*)
+  280226 symbols: 20333 local names differ in counter digits, 9 point at the same string in another place
+  1848766 relocations: 1740147 identical, 108619 point at the same string in another place (0 of them PC-relative in code)
+vmocmp: equal apart from counter digits and the places of merged strings

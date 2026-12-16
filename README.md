@@ -11,10 +11,16 @@ Thousands of C files make the compiler parse the same kernel headers. This exper
 ## Result
 
 On GitHub's standard Linux runner (ubuntu-24.04, 4 vCPUs), a clean x86_64 defconfig build of
-v7.4-rc6 with Clang 23.1.7 took **525.0 s** normally and **241.0 s** with `KBUILD_PRELUDE=1`:
+v7.4-rc6 with Clang 23.1.7 and the `30-trace` list took **525.0 s** normally and **241.0 s** with `KBUILD_PRELUDE=1`:
 **2.18x faster** (median of three alternating pairs; the timer includes host tools, generated files
 and every precompile). [The run and its evidence](https://github.com/adios-404/linux-prelude/actions/runs/49745075709). Objects: 842 byte-identical,
 1,716 with only counter digits in local names, 0 unexplained.
+
+The smaller `23` list, the eight patches planned for review, took **687.0 s** normally and
+**348.1 s** with the prelude in a second run: **1.97x faster** (same method).
+[The run and its evidence](https://github.com/adios-404/linux-prelude/actions/runs/49755492603). Objects: 869 byte-identical,
+1,821 with only counter digits in local names, 7 with counter digits in strings (one is a DMA trace
+format), 0 unexplained. The two runs got machines of different speed, so compare ratios, not seconds.
 
 ## Run the comparison
 

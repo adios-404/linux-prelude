@@ -1,0 +1,1 @@
+Linux v7.4-rc6, variant 23, Git tree 3c5a9a59b302d9cb1b6f10e64b46f6df1b82ad38

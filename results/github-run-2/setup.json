@@ -1,0 +1,12 @@
+{
+  "config": "x86_64 defconfig",
+  "target": "default",
+  "compiler": "ClangBuiltLinux clang version 23.1.7 (https://github.com/llvm/llvm-project.git 6532c21545b74e8dbc62183785d397da73e2442e)",
+  "jobs": 4,
+  "prelude_sha256": "da898943c01802cdc2e53da4db71428f7a9e9500812fd9795034a0c3a9d389c2",
+  "rounds": 3,
+  "clock": "one make after defconfig, including preparation",
+  "commit": "292ac9b693fa0ccb541abb54c60a8507507ce364",
+  "modified": true,
+  "tree": "3c5a9a59b302d9cb1b6f10e64b46f6df1b82ad38"
+}

@@ -1,0 +1,14 @@
+{
+  "prelude": {
+    "wall_s": 348.1,
+    "cpu_s": 1347.7,
+    "pch": 4,
+    "config_sha256": "8b51f8a9cd8b0c98296d81caa0ec6c28dbd50685a458b4c98dfb2c2167dd7964"
+  },
+  "normal": {
+    "wall_s": 687.0,
+    "cpu_s": 2687.6,
+    "pch": 0,
+    "config_sha256": "8b51f8a9cd8b0c98296d81caa0ec6c28dbd50685a458b4c98dfb2c2167dd7964"
+  }
+}
