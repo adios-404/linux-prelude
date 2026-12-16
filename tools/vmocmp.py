@@ -51,7 +51,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from elfcmp import (COUNTER, ELF_ERRORS, HEADER, KNOWN_TYPES, RELOC_TYPES, SHF_ALLOC, SHF_EXECINSTR, SHF_MERGE, SHF_STRINGS,  # noqa: E402
+from elfcmp import (COUNTER, ELF_ERRORS, HEADER, RELOC_TYPES, plain_type, SHF_ALLOC, SHF_EXECINSTR, SHF_MERGE, SHF_STRINGS,  # noqa: E402
                     SHT_LLVM_ADDRSIG, SHT_NOBITS, SHT_STRTAB, SHT_SYMTAB, STB_LOCAL, STR_DIGITS, Obj, same_but_counter_digits)
 
 PC_RELATIVE = {2, 4}      # R_X86_64_PC32, R_X86_64_PLT32
@@ -137,9 +137,8 @@ class Strings:
         return out, form
 
 
-# SHT_AARCH64_ATTRIBUTES (.ARM.attributes-like build attributes that Clang 23 writes into
-# arm64 objects): tag and value pairs, no symbol named by position; compared as bytes.
-PLAIN_TYPES = frozenset((0x70000003,))
+# The build attributes Clang 23 writes into arm64 objects (SHT_AARCH64_ATTRIBUTES) are read
+# as plain bytes through elfcmp.plain_type, which takes them only on AArch64 objects.
 
 
 def compare(path_a, path_b, out=print, strlen=False):
@@ -169,7 +168,7 @@ def compare(path_a, path_b, out=print, strlen=False):
             return [f"section header of {sa['name']} / {sb['name']}"]
         # Why: a section of a kind this tool cannot read (compressed relocations, say)
         # can name symbols or strings by position in plain bytes.
-        if sa["type"] not in KNOWN_TYPES and sa["type"] not in PLAIN_TYPES and not (sa["type"] == SHT_LLVM_ADDRSIG and sa["name"] == ".llvm_addrsig"):
+        if not plain_type(a, sa) and not (sa["type"] == SHT_LLVM_ADDRSIG and sa["name"] == ".llvm_addrsig"):
             return [f"section {sa['name']} has a type this tool cannot read (0x{sa['type']:x})"]
         if sa["type"] == SHT_STRTAB and sa["name"] == ".strtab":
             continue

@@ -49,6 +49,8 @@ The script fetches Linux and Clang, checks the source commit and compiler archiv
 | `23` | Eight base patches with 23 headers | Smaller series for review |
 | `30` | Base and seven more headers, without the tracepoint check | Reproduce the original linked-object difference. Expect the full run to stop without a summary. |
 
+Add `--arm64` to build the arm64 defconfig kernel image (`Image`, without modules, debug info off as in x86_64 defconfig) with the same Clang on the same x86-64 machine, for example `./run.sh measure-arm64 23 --arm64`. The workflow's **arch** input does the same.
+
 Set `KFH_JOBS` to cap parallel builds. To reuse existing downloads, set `KFH_LINUX_URL` to a Git URL such as `file:///absolute/path/to/linux` containing the tag and `KFH_LLVM` to the absolute path of a Clang 23.1.7 bin directory. A supplied compiler is version-checked only. The default download is checksum-checked. A manual workflow definition, **Verify kernel build**, defaults to the smoke test.
 
 For an offline rerun, use a new output directory outside the kernel tree. The following uses the guarded source and compiler downloaded by the smoke test. If you supplied your own compiler, reuse that same absolute bin path. The Python command records the compiler it finds and accepts other versions.

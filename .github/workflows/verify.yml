@@ -12,6 +12,12 @@ on:
         type: choice
         required: true
         options: ["30-trace", "30", "23"]
+      arch:
+        description: "Kernel architecture (arm64 is built by the same Clang on this runner; it times the kernel image)"
+        type: choice
+        required: true
+        default: x86_64
+        options: [x86_64, arm64]
 permissions:
   contents: read
 jobs:
@@ -44,10 +50,16 @@ jobs:
         env:
           MODE: ${{ inputs.mode }}
           HEADERS: ${{ inputs.headers }}
+          ARCH_IN: ${{ inputs.arch }}
         run: |
+          case "$ARCH_IN" in
+            x86_64) arch= ;;
+            arm64) arch=--arm64 ;;
+            *) exit 2 ;;
+          esac
           case "$MODE" in
-            smoke) ./run.sh run "$HEADERS" --smoke ;;
-            timing) ./run.sh run "$HEADERS" ;;
+            smoke) ./run.sh run "$HEADERS" --smoke $arch ;;
+            timing) ./run.sh run "$HEADERS" $arch ;;
             *) exit 2 ;;
           esac
       - name: Save only the measurement records and comparison reports

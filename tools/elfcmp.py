@@ -83,6 +83,22 @@ SHT_LLVM_ADDRSIG = 0x6FFF4C03
 # offsets and sizes of its blocks as numbers; it names no symbol by position. Found on
 # the first real Clang allmodconfig build, where the list without it refused every object.
 KNOWN_TYPES = frozenset((0, 1, 2, 3, 4, 7, 8, 9, 14, 15, 17, 0x6FFF4C0A))
+# SHT_AARCH64_ATTRIBUTES / SHT_ARM_ATTRIBUTES (0x70000003, .ARM.attributes): the build
+# attributes Clang 23 writes into every arm64 object, vendor subsections of tag and value
+# pairs. They name no symbol, so they are plain data, compared byte for byte (vmocmp.py
+# uses the same rule). Only for AArch64 objects: on other machines the same number is
+# another kind of section, and 32-bit ARM's attributes can name sections and symbols by
+# number (Tag_Section, Tag_Symbol), so there they stay unreadable. Found 16 Dec 2026 on
+# the first arm64 run with this reader, which refused every object.
+ATTRIBUTES_TYPE, EM_AARCH64 = 0x70000003, 183
+
+
+def plain_type(obj, s):
+    """Is section s of obj one of the kinds read as plain data (KNOWN_TYPES, or the build
+    attributes of an AArch64 object)?"""
+    return s["type"] in KNOWN_TYPES or (s["type"] == ATTRIBUTES_TYPE and obj.header[1][1] == EM_AARCH64)
+
+
 SKIP_NAMES = (".symtab", ".strtab", ".shstrtab", ".llvm_addrsig", ".symtab_shndx")
 STB_LOCAL = 0
 # Why IndexError too: a damaged file (bad section index, cut short) must come out as
@@ -194,7 +210,7 @@ class Obj:
         """The kept sections, in the order of the section table."""
         out = []
         for i, s in enumerate(self.sec):
-            if s["type"] not in KNOWN_TYPES and not (s["type"] == SHT_LLVM_ADDRSIG and s["name"] == ".llvm_addrsig"):
+            if not plain_type(self, s) and not (s["type"] == SHT_LLVM_ADDRSIG and s["name"] == ".llvm_addrsig"):
                 raise ValueError(f"section {s['name']} has a type this tool cannot read (0x{s['type']:x})")
             if s["type"] in (0, SHT_RELA, SHT_REL, SHT_SYMTAB, SHT_STRTAB) or s["name"] in SKIP_NAMES or self.discarded(i):
                 continue
@@ -448,7 +464,7 @@ def symbol_order_only(path_a, path_b):
         for sa, sb in zip(a.sec, b.sec):
             # Why: a section of another kind (.llvm_addrsig, compressed relocations) can
             # name symbols by their position in the table as plain bytes.
-            if sa["type"] not in KNOWN_TYPES:
+            if not plain_type(a, sa):
                 return False, f"section {sa['name']} has a type this check cannot read"
             if sa["type"] == SHT_GROUP and sb["type"] == SHT_GROUP:
                 # sh_info of a group is the position of the symbol that names it

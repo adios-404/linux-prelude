@@ -1,7 +1,7 @@
 """mkelf.py: writes small ELF64 relocatable files for the tests of elfcmp.py and objcmp.py
 (test-elfcmp.py, test-objcmp.py). Not a tool of its own."""
 import struct
-def build(path, secs, syms=(), relas=None, e_flags=0):
+def build(path, secs, syms=(), relas=None, e_flags=0, machine=62):
     """secs: list of dict(name,type,flags,data,align,link,info,entsize). syms: (name,bind,type,other,shndx,value,size); shndx counts user sections from 1.
     relas: {secname: [(off, symidx, rtype, addend)]}"""
     relas = relas or {}
@@ -39,7 +39,7 @@ def build(path, secs, syms=(), relas=None, e_flags=0):
     for s, o in zip(allsec, offs):
         sz = s.get("size", len(s["data"]))
         sh += struct.pack("<IIQQQQIIQQ", noff[s["name"]], s["type"], s["flags"], 0, o, sz, s["link"], s["info"], s["align"], s["entsize"])
-    eh = b"\x7fELF" + bytes([2, 1, 1, 0]) + b"\0" * 8 + struct.pack("<HHIQQQIHHHHHH", 1, 62, 1, 0, 0, shoff, e_flags, 64, 0, 0, 64, len(allsec) + 1, len(allsec))
+    eh = b"\x7fELF" + bytes([2, 1, 1, 0]) + b"\0" * 8 + struct.pack("<HHIQQQIHHHHHH", 1, machine, 1, 0, 0, shoff, e_flags, 64, 0, 0, 64, len(allsec) + 1, len(allsec))
     open(path, "wb").write(eh + body + sh)
 
 

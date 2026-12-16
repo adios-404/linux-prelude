@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Time and check x86_64 defconfig on a patched kernel source tree, offline.
+"""Time and check a defconfig build of a patched kernel source tree, offline.
+
+x86_64 by default; --arch arm64 builds the arm64 kernel image with the same Clang.
 
 Each pair uses the same source, once with KBUILD_PRELUDE=0 and once with 1.
 Only the defconfig step is outside the clock. Use a quiet Linux machine.
@@ -18,6 +20,19 @@ import sys
 
 TOOLS = Path(__file__).resolve().parent
 TIMES = re.compile(r"^rusage build: rc=0 wall=([\d.]+)s user=[\d.]+s sys=[\d.]+s cpu=([\d.]+)s$", re.M)
+# Why arm64 builds only the kernel image: its defconfig also builds thousands of module
+# objects (about 11,600 objects in all, against about 3,100 for x86_64), and three pairs of
+# that do not fit in one 6-hour hosted job. The image still holds all of vmlinux.
+# Why arm64 turns debug info off: x86_64 defconfig has none, arm64 defconfig has reduced
+# DWARF. With it, an object that used the prelude describes more types (kernel/time/ntp.o:
+# .debug_info 46.7 KB against 56.2 KB, code and symbols identical; 16 Dec 2026), which the
+# linked check cannot call equal. Debug info is a separate question, not this timing.
+ARCHES = {
+    "x86_64": dict(config=("CONFIG_X86_64=y",), set="", target="", artifact="arch/x86/boot/bzImage"),
+    "arm64": dict(config=("CONFIG_ARM64=y", "CONFIG_DEBUG_INFO_NONE=y"),
+                  set="-d DEBUG_INFO_DWARF_TOOLCHAIN_DEFAULT -d DEBUG_INFO_REDUCED -e DEBUG_INFO_NONE",
+                  target="Image", artifact="arch/arm64/boot/Image"),
+}
 SUMMARY = re.compile(r"^objcmp: (\d+) unexplained, (\d+) not equal but named "
                      r"\((\d+) objects, (\d+) compiled from C, (\d+) took the prelude\)$", re.M)
 
@@ -53,7 +68,7 @@ def build(args, env, folder, on, version, first):
     require(re.findall(r"^s2build: warnings: (\d+)$", text, re.M) == ["0"], f"check warnings in {log}")
     require((dest / ".kfh-intree").is_file(), "both builds require a common path via bubblewrap")
     config = (dest / ".config").read_text().splitlines()
-    require("CONFIG_X86_64=y" in config and f"CONFIG_CC_IS_{args.cc.upper()}=y" in config
+    require(all(line in config for line in ARCHES[args.arch]["config"]) and f"CONFIG_CC_IS_{args.cc.upper()}=y" in config
             and f'CONFIG_CC_VERSION_TEXT="{version.replace("#", "")}"' in config,
             f"wrong architecture or compiler in {dest}/.config")
     if first:
@@ -91,8 +106,13 @@ def coverage(folder, text, result):
         logs = "\n".join((folder / f"build-{side}.{kind}.log").read_text(errors="replace")
                          for kind in ("config", "build"))
         # tools/ is outside objcmp's scope. Count only objects it actually compared.
-        commands = re.findall(r"^\s*(CC|HOSTCC)\s+(?:\[M\]\s+)?(\S+\.o)$", logs, re.M)
-        target = {name for kind, name in commands if kind == "CC"} & objects
+        # CC32: arm64's 32-bit compat vDSO (arch/arm64/kernel/vdso32/), compiled by the same
+        # Clang for 32-bit ARM; it is part of the kernel, so it counts as a target compile.
+        # normpath: arm64 builds arch/arm/xen/ and the KVM hyp objects under paths such as
+        # arch/arm64/xen/../../arm/xen/enlighten.o, which Kbuild logs as written.
+        commands = [(kind, os.path.normpath(name)) for kind, name in
+                    re.findall(r"^\s*(CC|CC32|HOSTCC)\s+(?:\[M\]\s+)?(\S+\.o)$", logs, re.M)]
+        target = {name for kind, name in commands if kind in ("CC", "CC32")} & objects
         host = {name for kind, name in commands if kind == "HOSTCC"} & objects
         require(target.isdisjoint(host) and len(target | host) == result["c_objects"],
                 f"cannot reconcile CC and HOSTCC with C count in {side}")
@@ -171,8 +191,10 @@ def benchmark(args):
     header = src / "include/linux/prelude.h"
     require(header.is_file(), "apply the prelude patches to the source first")
     require(not (src / ".config").exists(), "use a clean source tree without an in-tree .config")
+    require(args.arch == "x86_64" or args.cc == "clang", "other architectures are built with Clang")
+    arch = ARCHES[args.arch]
     args.target, args.artifact = (("kernel/time/", "kernel/time/timekeeping.o") if args.smoke
-                                  else ("", "arch/x86/boot/bzImage"))
+                                  else (arch["target"], arch["artifact"]))
     # Inherited make, toolchain and configuration settings can silently change what is timed.
     keep = ("PATH", "HOME", "TMPDIR", "KFH", "KFH_LLVM", "LD_LIBRARY_PATH", "BISON_PKGDATADIR",
             "PKG_CONFIG_PATH")
@@ -181,8 +203,10 @@ def benchmark(args):
     # scripts/jobserver-exec, whose import writes tools/lib/python/__pycache__ into the
     # source tree (Kbuild's own Python steps set it too). Same for both builds.
     env.update(KFH_ONE_MAKE="1", KFH_CONFIG_TARGET_ONLY="1", KFH_CC=args.cc,
-               KFH_ARCH="x86_64", CCACHE_DISABLE="1", LC_ALL="C", PYTHONDONTWRITEBYTECODE="1")
+               KFH_ARCH=args.arch, CCACHE_DISABLE="1", LC_ALL="C", PYTHONDONTWRITEBYTECODE="1")
     env.setdefault("KFH", str(Path.home() / "kfh"))
+    if arch["set"]:
+        env["KFH_CONFIG_SET"] = arch["set"]
     compiler = args.cc
     if compiler == "clang":
         if "KFH_LLVM" not in env:
@@ -195,7 +219,7 @@ def benchmark(args):
     root = args.out.resolve()
     require(root != src and src not in root.parents, "output must be outside the kernel tree")
     root.mkdir()
-    info = dict(config="x86_64 defconfig", target=args.target or "default",
+    info = dict(config=f"{args.arch} defconfig" + (", " + arch["set"] if arch["set"] else ""), target=args.target or "default",
                 compiler=version, jobs=args.jobs, prelude_sha256=digest(header), rounds=args.rounds,
                 clock="one make after defconfig, including preparation")
     if (src / ".git").exists():
@@ -251,6 +275,8 @@ def main():
     jobs = len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count()
     parser.add_argument("-j", "--jobs", type=int, default=jobs or 1)
     parser.add_argument("--cc", choices=["clang", "gcc"], default="clang")
+    parser.add_argument("--arch", choices=sorted(ARCHES), default="x86_64",
+                        help="kernel architecture; arm64 times the kernel image (Image), built by the same Clang")
     parser.add_argument("--rounds", type=int, default=3)
     parser.add_argument("--smoke", action="store_true", help="build only kernel/time/, no headline ratio")
     parser.add_argument("--keep", action="store_true", help="keep successful build trees too")

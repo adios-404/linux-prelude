@@ -21,15 +21,19 @@ for arg in "$@"; do
     case $arg in
         O=*) dest=${arg#O=};;
         KBUILD_PRELUDE=*) pre=${arg#*=};;
+        ARCH=*) arch=${arg#ARCH=};;
         prepare|modules_prepare) exit 31;;
     esac
 done
 if [ "$1" = "--make" ]; then dest=$2; fi
 echo "$*" >> "$HOME/history"
+if [ "${!#}" = olddefconfig ]; then exit 0; fi
 if [ "${!#}" = defconfig ]; then
     compiler=$(echo "$KFH_CC" | tr a-z A-Z)
     [ "$FAULT" != compiler ] || compiler=OTHER
-    printf 'CONFIG_X86_64=y\nCONFIG_CC_IS_%s=y\nCONFIG_CC_VERSION_TEXT="test-compiler"\n' "$compiler" >"$dest/.config"
+    symbol=X86_64
+    if [ "$arch" = arm64 ] && [ "$FAULT" != wrongarch ]; then symbol=ARM64; fi
+    printf 'CONFIG_%s=y\nCONFIG_CC_IS_%s=y\nCONFIG_CC_VERSION_TEXT="test-compiler"\n' "$symbol" "$compiler" >"$dest/.config"
     if [ "$FAULT:$pre" = config:1 ]; then echo changed >>"$dest/.config"; fi
     if [ "$FAULT" != noalias ]; then touch "$dest/.kfh-intree"; fi
     echo '  HOSTCC  host.o'
@@ -67,7 +71,12 @@ if [ "$pre" = 1 ] && [ "$FAULT" != nopch ]; then
 fi
 mkdir -p "$dest/kernel/dma"
 for obj in kernel/dma/mapping.o other.o; do
-    echo "  CC      $obj"
+    label=CC
+    if [ "$FAULT" = cc32 ] && [ "$obj" = other.o ]; then label=CC32; fi
+    if [ "$FAULT" = as ] && [ "$obj" = other.o ]; then label=AS; fi
+    shown=$obj
+    if [ "$FAULT" = dotdot ] && [ "$obj" = other.o ]; then shown=sub/../other.o; fi
+    echo "  $label      $shown"
     cmd="$dest/$(dirname "$obj")/.$(basename "$obj").cmd"
     echo command > "$cmd"
     if [ "$pre" = 1 ] && [ "$FAULT" != coverage ]; then echo include/linux/prelude.h >> "$cmd"; fi
@@ -77,6 +86,7 @@ if [ "$FAULT" = missing ]; then rm "$dest/.host.o.cmd"; fi
 if [ "$FAULT:$pre" = blank:0 ]; then : > "$dest/.host.o.cmd"; fi
 if [ "$FAULT" != nolink ]; then echo linked > "$dest/vmlinux.o"; fi
 file=arch/x86/boot/bzImage
+if [ "${!#}" = Image ] && [ "$FAULT" != x86image ]; then file=arch/arm64/boot/Image; fi
 if [ "${!#}" = kernel/time/ ]; then file=kernel/time/timekeeping.o; fi
 if [ "$FAULT" != noimage ]; then mkdir -p "$dest/$(dirname "$file")"; echo image > "$dest/$file"; fi
 """
@@ -131,6 +141,15 @@ class Tests(unittest.TestCase):
         (self.src / "include/linux").mkdir(parents=True)
         (self.src / "include/linux/prelude.h").write_text("headers")
         (self.d / "defconfig").write_text("wrong configuration")
+        # scripts/config as s2build.sh calls it: --file F, then -e/-d NAME pairs
+        (self.src / "scripts").mkdir()
+        (self.src / "scripts/config").write_text(
+            '#!/bin/sh\nf=$2; shift 2; fault=$(cat "$HOME/fault")\n'
+            'while [ $# -gt 0 ]; do\n'
+            '  if [ "$1" = -e ] && [ "$fault" != keepdebug ]; then echo "CONFIG_$2=y" >> "$f"; fi\n'
+            '  if [ "$1" = -d ]; then echo "# CONFIG_$2 is not set" >> "$f"; fi\n'
+            '  shift 2\ndone\n')
+        (self.src / "scripts/config").chmod(0o755)
         for name in ("reproduce.py", "s2build.sh", "s2tc.sh"):
             shutil.copy(HERE / name, self.d)
         compiler = "#!/bin/sh\necho test-compiler\n"
@@ -191,6 +210,40 @@ class Tests(unittest.TestCase):
         self.assertTrue((failed / "round-1/build-base/vmlinux.o").exists())
         self.check("gcc-run", True, "--cc", "gcc", "--rounds", "1")
 
+    def test_arm64(self):
+        run = self.check("arm64", True, "--arch", "arm64", "--rounds", "1")
+        lines = self.history.read_text().splitlines()
+        self.assertTrue(lines and all("ARCH=arm64" in line for line in lines))
+        self.assertEqual([line.split()[-1] for line in lines], ["defconfig", "olddefconfig", "Image"] * 2)
+        self.assertTrue(json.loads((run / "setup.json").read_text())["config"].startswith("arm64 defconfig, -d DEBUG_INFO"))
+        for mode in ("wrongarch", "x86image", "keepdebug"):
+            with self.subTest(mode=mode):
+                self.check(mode, False, "--arch", "arm64", "--rounds", "1")
+        # GCC is refused before anything is built or created
+        self.history.unlink()
+        out = self.check("gcc-arm64", False, "--arch", "arm64", "--rounds", "1", "--cc", "gcc")
+        self.assertFalse(self.history.exists() or out.exists())
+        # the smoke test keeps its own target with the arm64 architecture
+        smoke = self.check("arm64-smoke", True, "--arch", "arm64", "--smoke", "--rounds", "1")
+        lines = self.history.read_text().splitlines()
+        self.assertTrue(all("ARCH=arm64" in line for line in lines))
+        self.assertEqual([line.split()[-1] for line in lines], ["defconfig", "olddefconfig", "kernel/time/"] * 2)
+        self.assertFalse((smoke / "round-1/linked.txt").exists())
+        # x86_64 is unchanged: default target (nothing after -j), bzImage
+        self.history.unlink()
+        self.check("x86", True, "--rounds", "1")
+        lines = self.history.read_text().splitlines()
+        self.assertTrue(all("ARCH=x86_64" in line for line in lines))
+        self.assertEqual([line.split()[-1] for line in lines], ["defconfig", "-j2"] * 2)
+
+    def test_labels(self):
+        # arm64's compat vDSO: compiled from C by the same Clang, logged as CC32
+        self.check("cc32", True, "--rounds", "1")
+        # Kbuild logs some arm64 objects with ../ in the path (arch/arm/xen/ from arch/arm64/)
+        self.check("dotdot", True, "--rounds", "1")
+        # an object the judge counts as compiled from C but the log calls assembly
+        self.check("as", False, "--rounds", "1")
+
     def test_no_overwrite(self):
         (self.d / "exists").mkdir()
         self.check("exists", False)
@@ -202,6 +255,7 @@ class Tests(unittest.TestCase):
             return subprocess.check_output(["git", "-C", self.src, *args], text=True).strip()
 
         git("init", "-q")
+        git("add", "--", "scripts/config")
         wrapper = self.d / "git"
         wrapper.write_text('#!/bin/sh\nif [ "$3" = rev-parse ]; then echo test-commit; exit 0; fi\n'
                            f'exec {shlex.quote(shutil.which("git"))} "$@"\n')
