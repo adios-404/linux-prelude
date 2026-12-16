@@ -24,7 +24,7 @@ work=$(cd "$work" && pwd)
 cd "$work"
 if [ -z "${KFH_LLVM:-}" ]; then
 	archive=llvm-23.1.7-x86_64.tar.xz
-	curl -fsSL --retry 3 --max-time 600 -o "$archive" "https://mirrors.edge.kernel.org/pub/tools/llvm/files/$archive"
+	curl -fsSL --retry 3 --max-time 600 -o "$archive" "https://cdn.kernel.org/pub/tools/llvm/files/$archive"
 	echo "2b55a30e714fb04e5e54d4952c14942eec8f1af5885bcd119ef32276d2200d72  $archive" | sha256sum -c -
 	tar -xJf "$archive"
 	export KFH_LLVM="$work/llvm-23.1.7-x86_64/bin/"
