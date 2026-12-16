@@ -6,7 +6,15 @@ Thousands of C files make the compiler parse the same kernel headers. This exper
 
 `make KBUILD_PRELUDE=1` builds four precompiled versions of a shared header list, called the prelude. Built-in and module code each get versions with and without `DEBUG`. The build checks each file's flags and macros before trying the prelude. If compilation fails, it retries normally. Setup costs can make small builds slower.
 
-**Scope** — x86_64 defconfig with Clang 23.1.7. Both sides use the same patched source. Some patches also affect ordinary builds, so the ratio measures the switch alone. There is no independent timing result here yet.
+**Scope** — x86_64 defconfig with Clang 23.1.7. Both sides use the same patched source. Some patches also affect ordinary builds, so the ratio measures the switch alone.
+
+## Result
+
+On GitHub's standard Linux runner (ubuntu-24.04, 4 vCPUs), a clean x86_64 defconfig build of
+v7.4-rc6 with Clang 23.1.7 took **525.0 s** normally and **241.0 s** with `KBUILD_PRELUDE=1`:
+**2.18x faster** (median of three alternating pairs; the timer includes host tools, generated files
+and every precompile). [The run and its evidence](https://github.com/adios-404/linux-prelude/actions/runs/49745075709). Objects: 842 byte-identical,
+1,716 with only counter digits in local names, 0 unexplained.
 
 ## Run the comparison
 

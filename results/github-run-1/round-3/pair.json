@@ -1,0 +1,24 @@
+{
+  "normal": {
+    "wall_s": 544.2,
+    "cpu_s": 2131.6,
+    "pch": 0,
+    "config_sha256": "8b51f8a9cd8b0c98296d81caa0ec6c28dbd50685a458b4c98dfb2c2167dd7964"
+  },
+  "prelude": {
+    "wall_s": 249.5,
+    "cpu_s": 956.0,
+    "pch": 4,
+    "config_sha256": "8b51f8a9cd8b0c98296d81caa0ec6c28dbd50685a458b4c98dfb2c2167dd7964"
+  },
+  "linked": "equal apart from counter digits (their NUMBER differs in a string, which has another length) and the places of merged strings",
+  "comparison": {
+    "objects": 3131,
+    "c_objects": 3032,
+    "used": 2564,
+    "unexplained": 0,
+    "named": 0,
+    "cc": 3011,
+    "hostcc": 21
+  }
+}

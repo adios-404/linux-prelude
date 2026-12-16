@@ -1,0 +1,12 @@
+  .comment: 2 strings; 0 differ in counter digits only; the bytes are identical
+  .rodata.str1.16: 10 strings; 0 differ in counter digits only; the bytes are identical
+  169 sections with bytes are byte-identical
+  280226 symbols: 905 local names differ in counter digits, 0 point at the same string in another place
+  1848766 relocations: 1738486 identical, 0 point at the same string in another place
+  .rodata.str1.1: 48893 strings; 7 differ in counter digits only; the arrangement differs; +44 bytes
+  .comment: 2 strings; 0 differ in counter digits only; the bytes are identical
+  .rodata.str1.16: 10 strings; 0 differ in counter digits only; the bytes are identical
+  169 sections with bytes are byte-identical
+  280226 symbols: 18168 local names differ in counter digits, 7 point at the same string in another place
+  1848766 relocations: 1738486 identical, 110280 point at the same string in another place (0 of them PC-relative in code)
+vmocmp: equal apart from counter digits (their NUMBER differs in a string, which has another length) and the places of merged strings
