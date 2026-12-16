@@ -1,0 +1,1711 @@
+diff --git a/include/linux/ratelimit.h b/include/linux/ratelimit.h
+index 7aaad158e..f343e510f 100644
+--- a/include/linux/ratelimit.h
++++ b/include/linux/ratelimit.h
+@@ -58,7 +58,8 @@ static inline void ratelimit_state_exit(struct ratelimit_state *rs)
+ 
+ 	m = ratelimit_state_reset_miss(rs);
+ 	if (m)
+-		pr_warn("%s: %d output lines suppressed due to ratelimiting\n", current->comm, m);
++		printk(KERN_WARNING "%s: %d output lines suppressed due to ratelimiting\n",
++		       current->comm, m);
+ }
+ 
+ static inline void
+diff --git a/include/linux/gfp.h b/include/linux/gfp.h
+index 63a7654c7..a0b566fb6 100644
+--- a/include/linux/gfp.h
++++ b/include/linux/gfp.h
+@@ -244,7 +244,7 @@ static inline void warn_if_node_offline(int this_node, gfp_t gfp_mask)
+ 	if (node_online(this_node))
+ 		return;
+ 
+-	pr_warn("%pGg allocation from offline node %d\n", &gfp_mask, this_node);
++	printk(KERN_WARNING "%pGg allocation from offline node %d\n", &gfp_mask, this_node);
+ 	dump_stack();
+ }
+ 
+diff --git a/arch/x86/include/asm/ia32.h b/arch/x86/include/asm/ia32.h
+index 9d69f3f8d..79b23cb02 100644
+--- a/arch/x86/include/asm/ia32.h
++++ b/arch/x86/include/asm/ia32.h
+@@ -84,7 +84,7 @@ static inline bool ia32_enabled_verbose(void)
+ 	bool enabled = ia32_enabled();
+ 
+ 	if (IS_ENABLED(CONFIG_IA32_EMULATION) && !enabled)
+-		pr_notice_once("32-bit emulation disabled. You can reenable with ia32_emulation=on\n");
++		printk_once(KERN_NOTICE "32-bit emulation disabled. You can reenable with ia32_emulation=on\n");
+ 
+ 	return enabled;
+ }
+diff --git a/include/linux/maple_tree.h b/include/linux/maple_tree.h
+index 3892201d7..6990b078f 100644
+--- a/include/linux/maple_tree.h
++++ b/include/linux/maple_tree.h
+@@ -678,10 +678,10 @@ void mt_cache_shrink(void);
+ #define MT_BUG_ON(__tree, __x) do {					\
+ 	atomic_inc(&maple_tree_tests_run);				\
+ 	if (__x) {							\
+-		pr_info("BUG at %s:%d (%u)\n",				\
++		printk(KERN_INFO "BUG at %s:%d (%u)\n",				\
+ 		__func__, __LINE__, __x);				\
+ 		mt_dump(__tree, mt_dump_hex);				\
+-		pr_info("Pass: %u Run:%u\n",				\
++		printk(KERN_INFO "Pass: %u Run:%u\n",				\
+ 			atomic_read(&maple_tree_tests_passed),		\
+ 			atomic_read(&maple_tree_tests_run));		\
+ 		BUG_ON(1);						\
+@@ -693,11 +693,11 @@ void mt_cache_shrink(void);
+ #define MAS_BUG_ON(__mas, __x) do {					\
+ 	atomic_inc(&maple_tree_tests_run);				\
+ 	if (__x) {							\
+-		pr_info("BUG at %s:%d (%u)\n",				\
++		printk(KERN_INFO "BUG at %s:%d (%u)\n",				\
+ 		__func__, __LINE__, __x);				\
+ 		mas_dump(__mas);					\
+ 		mt_dump((__mas)->tree, mt_dump_hex);			\
+-		pr_info("Pass: %u Run:%u\n",				\
++		printk(KERN_INFO "Pass: %u Run:%u\n",				\
+ 			atomic_read(&maple_tree_tests_passed),		\
+ 			atomic_read(&maple_tree_tests_run));		\
+ 		BUG_ON(1);						\
+@@ -709,12 +709,12 @@ void mt_cache_shrink(void);
+ #define MAS_WR_BUG_ON(__wrmas, __x) do {				\
+ 	atomic_inc(&maple_tree_tests_run);				\
+ 	if (__x) {							\
+-		pr_info("BUG at %s:%d (%u)\n",				\
++		printk(KERN_INFO "BUG at %s:%d (%u)\n",				\
+ 		__func__, __LINE__, __x);				\
+ 		mas_wr_dump(__wrmas);					\
+ 		mas_dump((__wrmas)->mas);				\
+ 		mt_dump((__wrmas)->mas->tree, mt_dump_hex);		\
+-		pr_info("Pass: %u Run:%u\n",				\
++		printk(KERN_INFO "Pass: %u Run:%u\n",				\
+ 			atomic_read(&maple_tree_tests_passed),		\
+ 			atomic_read(&maple_tree_tests_run));		\
+ 		BUG_ON(1);						\
+@@ -729,10 +729,10 @@ void mt_cache_shrink(void);
+ 	if (!ret) {							\
+ 		atomic_inc(&maple_tree_tests_passed);			\
+ 	} else if (__ONCE_LITE_IF(ret)) {				\
+-		pr_info("WARN at %s:%d\n",				\
++		printk(KERN_INFO "WARN at %s:%d\n",				\
+ 		__func__, __LINE__);					\
+ 		mt_dump(__tree, mt_dump_hex);				\
+-		pr_info("Pass: %u Run:%u\n",				\
++		printk(KERN_INFO "Pass: %u Run:%u\n",				\
+ 			atomic_read(&maple_tree_tests_passed),		\
+ 			atomic_read(&maple_tree_tests_run));		\
+ 		WARN_ON(1);						\
+@@ -746,11 +746,11 @@ void mt_cache_shrink(void);
+ 	if (!ret) {							\
+ 		atomic_inc(&maple_tree_tests_passed);			\
+ 	} else if (__ONCE_LITE_IF(ret)) {				\
+-		pr_info("WARN at %s:%d\n",				\
++		printk(KERN_INFO "WARN at %s:%d\n",				\
+ 		__func__, __LINE__);					\
+ 		mas_dump(__mas);					\
+ 		mt_dump((__mas)->tree, mt_dump_hex);			\
+-		pr_info("Pass: %u Run:%u\n",				\
++		printk(KERN_INFO "Pass: %u Run:%u\n",				\
+ 			atomic_read(&maple_tree_tests_passed),		\
+ 			atomic_read(&maple_tree_tests_run));		\
+ 		WARN_ON(1);						\
+@@ -764,12 +764,12 @@ void mt_cache_shrink(void);
+ 	if (!ret) {							\
+ 		atomic_inc(&maple_tree_tests_passed);			\
+ 	} else if (__ONCE_LITE_IF(ret)) {				\
+-		pr_info("WARN at %s:%d\n",				\
++		printk(KERN_INFO "WARN at %s:%d\n",				\
+ 		__func__, __LINE__);					\
+ 		mas_wr_dump(__wrmas);					\
+ 		mas_dump((__wrmas)->mas);				\
+ 		mt_dump((__wrmas)->mas->tree, mt_dump_hex);		\
+-		pr_info("Pass: %u Run:%u\n",				\
++		printk(KERN_INFO "Pass: %u Run:%u\n",				\
+ 			atomic_read(&maple_tree_tests_passed),		\
+ 			atomic_read(&maple_tree_tests_run));		\
+ 		WARN_ON(1);						\
+diff --git a/arch/x86/include/asm/page_64.h b/arch/x86/include/asm/page_64.h
+index 1895c207f..d3a33a123 100644
+--- a/arch/x86/include/asm/page_64.h
++++ b/arch/x86/include/asm/page_64.h
+@@ -49,7 +49,6 @@ static inline unsigned long __phys_addr_symbol(unsigned long x)
+ #define __phys_reloc_hide(x)	(x)
+ 
+ void __clear_pages_unrolled(void *page);
+-KCFI_REFERENCE(__clear_pages_unrolled);
+ 
+ /**
+  * clear_pages() - clear a page range using a kernel virtual address.
+@@ -115,7 +114,6 @@ static inline void clear_page(void *addr)
+ }
+ 
+ void copy_page(void *to, void *from);
+-KCFI_REFERENCE(copy_page);
+ 
+ /*
+  * User space process size.  This is the first address outside the user range.
+diff --git a/arch/x86/include/asm/string_64.h b/arch/x86/include/asm/string_64.h
+index 2dae70c2b..4efc30d82 100644
+--- a/arch/x86/include/asm/string_64.h
++++ b/arch/x86/include/asm/string_64.h
+@@ -20,7 +20,6 @@ extern void *__memcpy(void *to, const void *from, size_t len);
+ #define __HAVE_ARCH_MEMSET
+ void *memset(void *s, int c, size_t n);
+ void *__memset(void *s, int c, size_t n);
+-KCFI_REFERENCE(__memset);
+ 
+ /*
+  * KMSAN needs to instrument as much code as possible. Use C versions of
+@@ -70,7 +69,6 @@ static inline void *memset64(uint64_t *s, uint64_t v, size_t n)
+ #define __HAVE_ARCH_MEMMOVE
+ void *memmove(void *dest, const void *src, size_t count);
+ void *__memmove(void *dest, const void *src, size_t count);
+-KCFI_REFERENCE(__memmove);
+ 
+ int memcmp(const void *cs, const void *ct, size_t count);
+ size_t strlen(const char *s);
+diff --git a/arch/x86/kernel/cfi.c b/arch/x86/kernel/cfi.c
+index 8e5c4ed26..005a21879 100644
+--- a/arch/x86/kernel/cfi.c
++++ b/arch/x86/kernel/cfi.c
+@@ -8,6 +8,18 @@
+ #include <linux/cfi.h>
+ #include <asm/insn.h>
+ #include <asm/insn-eval.h>
++#include <asm/page.h>
++
++/*
++ * Assembly functions that C code only ever calls directly, and that are
++ * reached indirectly through alternatives or static calls, need a type id
++ * like every other indirect call target. The compiler emits one for a
++ * function whose address is taken, and once per kernel is enough.
++ */
++KCFI_REFERENCE(__clear_pages_unrolled);
++KCFI_REFERENCE(copy_page);
++KCFI_REFERENCE(__memset);
++KCFI_REFERENCE(__memmove);
+ 
+ /*
+  * Returns the target address and the expected type when addr points
+diff --git a/scripts/basic/.gitignore b/scripts/basic/.gitignore
+index 07c195f60..f43907dc2 100644
+--- a/scripts/basic/.gitignore
++++ b/scripts/basic/.gitignore
+@@ -1,3 +1,4 @@
+ # SPDX-License-Identifier: GPL-2.0-only
+ /fixdep
++/prelude-ok
+ /randstruct.seed
+diff --git a/scripts/basic/Makefile b/scripts/basic/Makefile
+index fb8e2c38f..d8de84179 100644
+--- a/scripts/basic/Makefile
++++ b/scripts/basic/Makefile
+@@ -4,6 +4,9 @@
+ 
+ hostprogs-always-y	+= fixdep
+ 
++# prelude-ok: decides whether a source file may take the precompiled prelude
++hostprogs-always-y	+= prelude-ok
++
+ # randstruct: the seed is needed before building the gcc-plugin or
+ # before running a Clang kernel build.
+ gen-randstruct-seed	:= $(srctree)/scripts/gen-randstruct-seed.sh
+diff --git a/scripts/basic/prelude-ok.c b/scripts/basic/prelude-ok.c
+new file mode 100644
+index 000000000..903cb2c05
+--- /dev/null
++++ b/scripts/basic/prelude-ok.c
+@@ -0,0 +1,848 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * prelude-ok: decide whether a source file may be compiled with the
++ * precompiled prelude (include/linux/prelude.h).
++ *
++ * Usage: prelude-ok [-v] [--gcc] <prelude> <source file> [<macro>...]
++ *        prelude-ok --ids <header>...
++ *        prelude-ok --regs <preprocessed file>
++ *
++ * <prelude> is the path of the precompiled prelude without its suffix, for
++ * example include/generated/prelude-kernel. The build leaves next to it:
++ *
++ *	<prelude>.pch			the precompiled header (Clang), or
++ *	<prelude>.h.gch			the same for GCC, next to <prelude>.h
++ *	<prelude>.post.h		GCC only: what has to follow the
++ *					precompiled header (see --regs below
++ *					and the top-level Kbuild)
++ *	<prelude>.ids			every name that appears in the code of
++ *					the headers it was built from, sorted,
++ *					one per line (made with --ids, below)
++ *	<prelude>.undef-pr_fmt.h	"#undef pr_fmt"; only exists if no code in
++ *	<prelude>.undef-dev_fmt.h	those headers uses the macro (same for
++ *					dev_fmt)
++ *
++ * The prelude is a set of core headers that is parsed once and loaded in
++ * front of every eligible source file. That is only the same as compiling
++ * the file normally if nothing that normally comes before those headers
++ * could have changed what they mean. Two things come before them: macros
++ * given to this file alone with -D (the <macro> arguments), and macros the
++ * file defines or undefines before its own #include lines, for example
++ *
++ *	#define DEBUG
++ *	#include <linux/device.h>
++ *
++ * A macro can only matter to the prelude's headers if its name appears in
++ * them. So the file qualifies if none of the <macro> arguments and no macro
++ * that the file defines or undefines before its last #include is listed in
++ * <prelude>.ids.
++ *
++ * pr_fmt and dev_fmt get special treatment because one file in ten starts
++ * with "#define pr_fmt(fmt) ...". The headers give both a default, so with
++ * the prelude in front that line would redefine a macro. If no code in the
++ * prelude's headers uses the macro, removing the default first is all that
++ * is needed: the file's own definition then applies to everything that can
++ * see it, exactly as in a normal compile. The file then also gets
++ * "-include <prelude>.undef-pr_fmt.h". See set_macro() for the cases.
++ *
++ * Prints the compiler options for a file that qualifies and nothing for a
++ * file that must be compiled the normal way, so the caller can use the
++ * output directly. Any error (unreadable file, missing list) also prints
++ * nothing: the safe answer. With --gcc the options are the ones that follow
++ * the precompiled header; the caller puts "-include <prelude>.h" first on
++ * the command line itself, which is where GCC needs it.
++ *
++ * The scan covers the source file and the headers it includes with quotes
++ * from its own directory (to any depth), does not evaluate #if, and treats
++ * every #define and #undef as live. Macros set in other headers that the
++ * file includes before a prelude header are not seen.
++ */
++
++#include <fcntl.h>
++#include <stdbool.h>
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++#include <sys/mman.h>
++#include <sys/stat.h>
++#include <unistd.h>
++
++struct span {
++	const char *s;
++	size_t len;
++};
++
++static const char *ids, *ids_end;
++
++/* Macros whose default may be dropped with <prelude>.undef-<name>.h */
++static struct fmt_macro {
++	const char *name;
++	int usable;		/* -1 unknown, 0 no, 1 yes */
++	bool wanted;		/* the file needs the default removed */
++	bool undefined;		/* the file has #undef'd it itself */
++	int tested;		/* open #if blocks that test it */
++	char header[4096];
++} fmt_macros[] = {
++	{ .name = "pr_fmt", .usable = -1 },
++	{ .name = "dev_fmt", .usable = -1 },
++};
++
++#define ARRAY_SIZE(a) (sizeof(a) / sizeof((a)[0]))
++
++static const char *prelude;
++static bool verbose;	/* -v: say on stderr why a file is turned away */
++
++static void why(const char *what, const char *name, size_t len)
++{
++	if (verbose)
++		fprintf(stderr, "prelude-ok: %s %.*s\n", what, (int)len, name);
++}
++
++static bool map_file(const char *name, const char **start, const char **end)
++{
++	struct stat st;
++	void *p;
++	int fd;
++
++	fd = open(name, O_RDONLY);
++	if (fd < 0)
++		return false;
++	if (fstat(fd, &st) < 0) {
++		close(fd);
++		return false;
++	}
++	if (st.st_size == 0) {
++		close(fd);
++		*start = *end = "";
++		return true;
++	}
++	p = mmap(NULL, st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
++	close(fd);
++	if (p == MAP_FAILED)
++		return false;
++	*start = p;
++	*end = *start + st.st_size;
++	return true;
++}
++
++/* Binary search for a whole line equal to the name in the sorted list. */
++static bool in_ids(const char *name, size_t len)
++{
++	const char *lo = ids, *hi = ids_end;
++
++	while (lo < hi) {
++		const char *mid = lo + (hi - lo) / 2;
++		const char *line = mid, *eol;
++		size_t n;
++		int cmp;
++
++		while (line > lo && line[-1] != '\n')
++			line--;
++		eol = memchr(line, '\n', hi - line);
++		if (!eol)
++			eol = hi;
++		n = eol - line;
++		cmp = memcmp(name, line, len < n ? len : n);
++		if (!cmp)
++			cmp = (len > n) - (len < n);
++		if (!cmp)
++			return true;
++		if (cmp < 0)
++			hi = line;
++		else
++			lo = eol < hi ? eol + 1 : hi;
++	}
++	return false;
++}
++
++static bool is_ident(char c)
++{
++	return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
++	       (c >= '0' && c <= '9') || c == '_';
++}
++
++static const char *skip_blank(const char *p, const char *end)
++{
++	for (;;) {
++		while (p < end && (*p == ' ' || *p == '\t'))
++			p++;
++		/* a comment between '#', the directive and the name */
++		if (p + 1 < end && p[0] == '/' && p[1] == '*') {
++			p += 2;
++			while (p + 1 < end && !(p[0] == '*' && p[1] == '/'))
++				p++;
++			p = p + 1 < end ? p + 2 : end;
++			continue;
++		}
++		if (p + 1 < end && p[0] == '\\' && p[1] == '\n') {
++			p += 2;
++			continue;
++		}
++		return p;
++	}
++}
++
++static struct span word(const char **pp, const char *end)
++{
++	const char *p = skip_blank(*pp, end);
++	struct span w = { p, 0 };
++
++	while (p < end && is_ident(*p))
++		p++;
++	w.len = p - w.s;
++	*pp = p;
++	return w;
++}
++
++static bool is(struct span w, const char *s)
++{
++	return w.len == strlen(s) && !memcmp(w.s, s, w.len);
++}
++
++static struct fmt_macro *fmt_macro(struct span name)
++{
++	struct fmt_macro *m;
++
++	for (m = fmt_macros; m < fmt_macros + ARRAY_SIZE(fmt_macros); m++) {
++		if (!is(name, m->name))
++			continue;
++		if (m->usable < 0) {
++			int n = snprintf(m->header, sizeof(m->header),
++					 "%s.undef-%s.h", prelude, m->name);
++
++			m->usable = n > 0 && (size_t)n < sizeof(m->header) &&
++				    !access(m->header, R_OK);
++		}
++		return m->usable ? m : NULL;
++	}
++	return NULL;
++}
++
++struct scan_state {
++	bool pending;	/* a listed macro was set since the last #include */
++	bool included;	/* an #include of something else has been seen */
++	bool refuse;	/* something the scan cannot judge: compile normally */
++};
++
++#define MAX_DEPTH 8
++
++static bool scan(const char *path, int depth, struct scan_state *st);
++
++/*
++ * #include "name": if the file sits next to the one that includes it, it is
++ * one of the source file's own headers, and what it defines before its own
++ * #include lines counts exactly like a definition in the source file itself:
++ *
++ *	foo.c:   #include "foo.h"
++ *	foo.h:   #define pr_fmt(fmt) "foo: " fmt
++ *	         #include <linux/kernel.h>
++ *
++ * So such a header is scanned as if its text stood in place of the #include.
++ * Returns -1 if the file is not there (it is then an ordinary #include), else
++ * the result of the scan.
++ */
++static int scan_own_header(const char *from, const char *name, size_t len,
++			   int depth, struct scan_state *st)
++{
++	const char *slash = strrchr(from, '/');
++	size_t dir = slash ? (size_t)(slash - from) + 1 : 0;
++	char path[4096];
++
++	if (depth >= MAX_DEPTH || dir + len >= sizeof(path))
++		return -1;
++	memcpy(path, from, dir);
++	memcpy(path + dir, name, len);
++	path[dir + len] = '\0';
++	if (access(path, R_OK))
++		return -1;
++	return scan(path, depth + 1, st);
++}
++
++/*
++ * Handles one #define or #undef.
++ *
++ * pr_fmt and dev_fmt (when no header code in the prelude uses them, see the
++ * top of this file): the headers give them a default with "#ifndef pr_fmt",
++ * which the prelude has already done. What a file's own definition needs
++ * depends on its form:
++ *
++ *  - after the file's own "#undef pr_fmt": nothing, it works either way;
++ *  - a plain "#define pr_fmt": the default must be removed first. In a normal
++ *    compile the default cannot have been set yet at that point, or the line
++ *    would redefine the macro;
++ *  - inside "#ifndef pr_fmt" (set it unless it is set): right at the top of
++ *    the file the default cannot have been set yet either, so it is removed
++ *    first. After any #include there is no telling from the text whether a
++ *    normal compile has the default by then, so the file is refused.
++ */
++static void set_macro(bool undef, struct span name, struct scan_state *st)
++{
++	struct fmt_macro *m = fmt_macro(name);
++
++	if (!m) {
++		if (name.len && in_ids(name.s, name.len)) {
++			if (!st->pending)
++				why("sets", name.s, name.len);
++			st->pending = true;
++		}
++		return;
++	}
++	if (undef)
++		m->undefined = true;
++	else if (m->undefined)
++		;
++	else if (!m->tested || !st->included)
++		m->wanted = true;
++	else {
++		why("sets, unless set, after an #include:", name.s, name.len);
++		st->refuse = true;
++	}
++}
++
++/*
++ * Keeps count, for #if/#ifdef/#ifndef ... #endif blocks, of how many open
++ * ones test pr_fmt or dev_fmt. "line" is the rest of the directive's line.
++ */
++#define MAX_NEST 64
++
++struct nest {
++	unsigned char mask[MAX_NEST];	/* which fmt macros each open block tests */
++	int depth;
++};
++
++static void open_block(struct nest *n, const char *line, const char *eol)
++{
++	unsigned char mask = 0;
++	size_t i;
++
++	for (i = 0; i < ARRAY_SIZE(fmt_macros); i++) {
++		size_t len = strlen(fmt_macros[i].name);
++		const char *p;
++
++		for (p = line; p + len <= eol; p++) {
++			if (!memcmp(p, fmt_macros[i].name, len) &&
++			    (p == line || !is_ident(p[-1])) &&
++			    (p + len == eol || !is_ident(p[len]))) {
++				mask |= 1 << i;
++				fmt_macros[i].tested++;
++				break;
++			}
++		}
++	}
++	if (n->depth < MAX_NEST)
++		n->mask[n->depth] = mask;
++	n->depth++;
++}
++
++static void close_block(struct nest *n)
++{
++	size_t i;
++
++	if (!n->depth)
++		return;
++	n->depth--;
++	if (n->depth >= MAX_NEST)
++		return;
++	for (i = 0; i < ARRAY_SIZE(fmt_macros); i++) {
++		if (n->mask[n->depth] & (1 << i))
++			fmt_macros[i].tested--;
++	}
++}
++
++/*
++ * Returns true if no macro named in the list is defined or undefined before
++ * the last #include of the file, own headers included (see above).
++ */
++static bool scan(const char *path, int depth, struct scan_state *st)
++{
++	bool line_start = true;	/* only blanks so far on this line */
++	struct nest nest = { .depth = 0 };
++	const char *p, *end;
++
++	if (!map_file(path, &p, &end))
++		return false;
++
++	while (p < end) {
++		char c = *p;
++
++		if (c == '\n') {
++			line_start = true;
++			p++;
++		} else if (c == ' ' || c == '\t' || c == '\r' || c == '\f') {
++			p++;
++		} else if (c == '\\' && p + 1 < end && p[1] == '\n') {
++			p += 2;
++		} else if (c == '/' && p + 1 < end && p[1] == '*') {
++			p += 2;
++			while (p + 1 < end && !(p[0] == '*' && p[1] == '/'))
++				p++;
++			p = p + 1 < end ? p + 2 : end;
++		} else if (c == '/' && p + 1 < end && p[1] == '/') {
++			while (p < end && *p != '\n') {
++				if (*p == '\\' && p + 1 < end && p[1] == '\n')
++					p++;
++				p++;
++			}
++		} else if (c == '"' || c == '\'') {
++			p++;
++			while (p < end && *p != c && *p != '\n') {
++				if (*p == '\\' && p + 1 < end)
++					p++;
++				p++;
++			}
++			if (p < end && *p == c)
++				p++;
++			line_start = false;
++		} else if (line_start && (c == '#' ||
++			   (c == '%' && p + 1 < end && p[1] == ':'))) {
++			struct span d;
++
++			p += c == '#' ? 1 : 2;
++			d = word(&p, end);
++			if (is(d, "include") || is(d, "include_next") ||
++			    is(d, "import")) {
++				const char *name, *eol;
++				int own = -1;
++
++				p = skip_blank(p, end);
++				eol = memchr(p, '\n', end - p);
++				if (!eol)
++					eol = end;
++				name = p + 1;
++				if (p < eol && *p == '"' &&
++				    memchr(name, '"', eol - name))
++					own = scan_own_header(path, name,
++						(const char *)memchr(name, '"', eol - name) - name,
++						depth, st);
++				if (!own)
++					return false;
++				if (own < 0) {
++					if (st->pending)
++						return false;
++					st->included = true;
++				}
++				/* the file name may look like a comment: <a//b> */
++				p = eol;
++			} else if (is(d, "define") || is(d, "undef")) {
++				set_macro(is(d, "undef"), word(&p, end), st);
++			} else if (is(d, "if") || is(d, "ifdef") ||
++				   is(d, "ifndef")) {
++				const char *eol = memchr(p, '\n', end - p);
++
++				open_block(&nest, p, eol ? eol : end);
++			} else if (is(d, "endif")) {
++				close_block(&nest);
++			}
++			if (st->refuse)
++				return false;
++			line_start = false;
++		} else {
++			line_start = false;
++			p++;
++		}
++	}
++	/* a block left open at the end of a file does not reach into the next */
++	while (nest.depth)
++		close_block(&nest);
++	return true;
++}
++
++/*
++ * prelude-ok --ids <header>...: print the names that matter in the headers
++ * the prelude was built from, one per line, unsorted. That is every
++ * identifier in their code, but not:
++ *
++ *  - text in comments and in string or character constants, which a macro
++ *    cannot reach;
++ *  - the parameter names of a function-like macro, inside its own #define:
++ *    "#define MEMBER x" earlier in a file does nothing to
++ *    "#define offsetofend(TYPE, MEMBER) ...";
++ *  - the file names on #include lines.
++ */
++#define MAX_PARAMS 128
++
++static bool is_param(struct span *params, int n, const char *s, size_t len)
++{
++	int i;
++
++	for (i = 0; i < n; i++) {
++		if (params[i].len == len && !memcmp(params[i].s, s, len))
++			return true;
++	}
++	return false;
++}
++
++static bool print_ids(const char *path)
++{
++	struct span params[MAX_PARAMS];
++	bool line_start = true, in_define = false;
++	const char *p, *end;
++	int nparams = 0;
++
++	if (!map_file(path, &p, &end))
++		return false;
++
++	while (p < end) {
++		char c = *p;
++
++		if (c == '\n') {
++			line_start = true;
++			in_define = false;
++			nparams = 0;
++			p++;
++		} else if (c == '\\' && p + 1 < end && p[1] == '\n') {
++			p += 2;
++		} else if (c == '/' && p + 1 < end && p[1] == '*') {
++			p += 2;
++			while (p + 1 < end && !(p[0] == '*' && p[1] == '/'))
++				p++;
++			p = p + 1 < end ? p + 2 : end;
++		} else if (c == '/' && p + 1 < end && p[1] == '/') {
++			while (p < end && *p != '\n') {
++				if (*p == '\\' && p + 1 < end && p[1] == '\n')
++					p++;
++				p++;
++			}
++		} else if (c == '"' || c == '\'') {
++			p++;
++			while (p < end && *p != c && *p != '\n') {
++				if (*p == '\\' && p + 1 < end)
++					p++;
++				p++;
++			}
++			if (p < end && *p == c)
++				p++;
++			line_start = false;
++		} else if (line_start && c == '#') {
++			struct span d;
++
++			p++;
++			d = word(&p, end);
++			if (is(d, "include") || is(d, "include_next")) {
++				while (p < end && *p != '\n')
++					p++;
++			} else if (is(d, "define")) {
++				struct span name = word(&p, end);
++
++				if (name.len)
++					printf("%.*s\n", (int)name.len, name.s);
++				in_define = true;
++				/* "(" right after the name: a parameter list */
++				if (p < end && *p == '(') {
++					p++;
++					while (p < end && *p != ')' && *p != '\n') {
++						struct span w = word(&p, end);
++
++						if (w.len && nparams < MAX_PARAMS)
++							params[nparams++] = w;
++						else if (!w.len)
++							p++;
++					}
++				}
++			}
++			line_start = false;
++		} else if (is_ident(c) && !(c >= '0' && c <= '9')) {
++			const char *start = p;
++
++			while (p < end && is_ident(*p))
++				p++;
++			if (!in_define ||
++			    !is_param(params, nparams, start, p - start))
++				printf("%.*s\n", (int)(p - start), start);
++			line_start = false;
++		} else if (c >= '0' && c <= '9') {
++			/* a number, with its suffix or exponent letters */
++			while (p < end && (is_ident(*p) || *p == '.'))
++				p++;
++			line_start = false;
++		} else {
++			if (c != ' ' && c != '\t' && c != '\r' && c != '\f')
++				line_start = false;
++			p++;
++		}
++	}
++	return true;
++}
++
++/*
++ * prelude-ok --regs <preprocessed file>: GCC only.
++ *
++ * GCC notes "this register holds a global variable" in a table of its own
++ * when it parses a declaration such as
++ *
++ *	register unsigned long current_stack_pointer asm("rsp");
++ *
++ * and does not save that table in a precompiled header. A file compiled with
++ * the precompiled prelude would use the register as an ordinary one: stores
++ * to the variable get deleted, and at best the instructions come out in
++ * another order. Declaring the same variable again does not bring the note
++ * back; declaring another variable in the same register does. So this prints,
++ * for every such declaration in the preprocessed text of the prelude, the
++ * same declaration under another name:
++ *
++ *	register unsigned long __prelude_greg_0 asm("rsp");
++ *
++ * The build puts these lines in <prelude>.post.h, which is included right
++ * after the precompiled header and never without it.
++ *
++ * In preprocessed C the keyword "register" outside all braces and
++ * parentheses can only start a global register variable, so nothing is
++ * guessed here: anything else in that place is an error, and the build stops.
++ */
++static const char *skip_literal(const char *p, const char *end)
++{
++	char c = *p++;
++
++	while (p < end && *p != c && *p != '\n') {
++		if (*p == '\\' && p + 1 < end)
++			p++;
++		p++;
++	}
++	return p < end && *p == c ? p + 1 : p;
++}
++
++static bool is_asm(struct span w)
++{
++	return is(w, "asm") || is(w, "__asm__") || is(w, "__asm");
++}
++
++/*
++ * One declaration, from "register" up to but without the ';'. It must name
++ * exactly one variable: [type] name asm("...") [attributes].
++ */
++static bool print_reg(const char *s, const char *e, int n)
++{
++	struct span name = { NULL, 0 }, last = { NULL, 0 };
++	const char *p = s, *q;
++	bool line_start = false, seen_paren = false;
++	int parens = 0, asms = 0;
++
++	while (p < e) {
++		if (*p == '\n') {
++			line_start = true;
++			p++;
++		} else if (line_start && *p == '#') {
++			/* a line marker inside the declaration */
++			while (p < e && *p != '\n')
++				p++;
++		} else if (*p == ' ' || *p == '\t') {
++			p++;
++		} else if (*p == '"' || *p == '\'') {
++			p = skip_literal(p, e);
++			line_start = false;
++		} else if (is_ident(*p) && !(*p >= '0' && *p <= '9')) {
++			struct span w = { p, 0 };
++
++			while (p < e && is_ident(*p))
++				p++;
++			w.len = p - w.s;
++			if (!parens && is_asm(w)) {
++				/*
++				 * "type name asm": anything with parentheses
++				 * before this point (a function pointer, an
++				 * attribute) is not worth guessing at.
++				 */
++				if (seen_paren)
++					return false;
++				/* a register name must follow: asm ( "..." */
++				for (q = p; q < e && (*q == ' ' || *q == '\t'); q++)
++					;
++				if (q == e || *q++ != '(')
++					return false;
++				while (q < e && (*q == ' ' || *q == '\t' ||
++						 *q == '\n'))
++					q++;
++				if (q == e || (*q != '"' && *q != '#'))
++					return false;
++				name = last;
++				asms++;
++			}
++			last = w;
++			line_start = false;
++		} else {
++			if (*p == '(') {
++				parens++;
++				seen_paren = true;
++			} else if (*p == ')') {
++				if (--parens < 0)
++					return false;
++			} else if (!parens && (*p == ',' || *p == '=' || *p == '{')) {
++				return false;
++			}
++			line_start = false;
++			p++;
++		}
++	}
++	if (asms != 1 || parens || !name.len || is(name, "register"))
++		return false;
++
++	line_start = false;
++	for (p = s; p < e; p++) {
++		if (p == name.s) {
++			printf("__prelude_greg_%d", n);
++			p += name.len - 1;
++			line_start = false;
++		} else if (*p == '\n') {
++			line_start = true;
++			putchar(' ');
++		} else if (line_start && *p == '#') {
++			while (p + 1 < e && p[1] != '\n')
++				p++;
++		} else {
++			if (*p != ' ' && *p != '\t')
++				line_start = false;
++			putchar(*p == '\t' ? ' ' : *p);
++		}
++	}
++	printf(";\n");
++	return true;
++}
++
++static int print_regs(const char *path)
++{
++	int braces = 0, parens = 0, n = 0;
++	bool line_start = true;
++	bool decl_start = true;	/* nothing yet of the declaration at hand */
++	const char *p, *end;
++
++	if (!map_file(path, &p, &end))
++		return -1;
++
++	while (p < end) {
++		char c = *p;
++
++		if (c == '\n') {
++			line_start = true;
++			p++;
++		} else if (c == ' ' || c == '\t' || c == '\r' || c == '\f') {
++			p++;
++		} else if (line_start && c == '#') {
++			/* a line marker or a #pragma */
++			while (p < end && *p != '\n')
++				p++;
++		} else if (c == '"' || c == '\'') {
++			p = skip_literal(p, end);
++			line_start = false;
++			decl_start = false;
++		} else if (is_ident(c)) {
++			const char *start = p;
++			bool first = decl_start;
++
++			while (p < end && is_ident(*p))
++				p++;
++			line_start = false;
++			decl_start = false;
++			if (braces || parens || p - start != 8 ||
++			    memcmp(start, "register", 8))
++				continue;
++			/*
++			 * Only "register ..." is handled: with anything in
++			 * front of the keyword ("volatile register ...") the
++			 * copy would lose a part of the type.
++			 */
++			if (!first) {
++				fprintf(stderr,
++					"prelude-ok: \"register\" is not the first word of its declaration in %s\n",
++					path);
++				return -1;
++			}
++			while (p < end && *p != ';') {
++				if (*p == '"' || *p == '\'')
++					p = skip_literal(p, end);
++				else
++					p++;
++			}
++			if (p == end || !print_reg(start, p, n++)) {
++				fprintf(stderr,
++					"prelude-ok: cannot handle this declaration: %.*s\n",
++					(int)(p - start > 200 ? 200 : p - start),
++					start);
++				return -1;
++			}
++			/* p is at the ';' that ends it */
++		} else {
++			if (c == '{')
++				braces++;
++			else if (c == '}')
++				braces--;
++			else if (c == '(')
++				parens++;
++			else if (c == ')')
++				parens--;
++			if (braces < 0 || parens < 0)
++				break;
++			/* at the top level, ';' and '}' end a declaration */
++			decl_start = !braces && !parens && (c == ';' || c == '}');
++			line_start = false;
++			p++;
++		}
++	}
++	if (braces || parens) {
++		fprintf(stderr, "prelude-ok: unbalanced text in %s\n", path);
++		return -1;
++	}
++	return n;
++}
++
++int main(int argc, char *argv[])
++{
++	struct scan_state st = { false, false, false };
++	char path[4096];
++	struct fmt_macro *m;
++	bool gcc = false;
++	int i, n;
++
++	if (argc == 3 && !strcmp(argv[1], "--regs"))
++		return print_regs(argv[2]) < 0;
++	if (argc > 1 && !strcmp(argv[1], "--ids")) {
++		for (i = 2; i < argc; i++) {
++			if (!print_ids(argv[i])) {
++				fprintf(stderr, "prelude-ok: cannot read %s\n",
++					argv[i]);
++				return 1;
++			}
++		}
++		return 0;
++	}
++	if (argc > 1 && !strcmp(argv[1], "-v")) {
++		verbose = true;
++		argv++;
++		argc--;
++	}
++	if (argc > 1 && !strcmp(argv[1], "--gcc")) {
++		gcc = true;
++		argv++;
++		argc--;
++	}
++	if (argc < 3) {
++		fprintf(stderr,
++			"usage: prelude-ok [-v] [--gcc] <prelude> <source file> [<macro>...]\n");
++		return 1;
++	}
++	prelude = argv[1];
++	n = snprintf(path, sizeof(path), "%s.ids", prelude);
++	if (n < 0 || (size_t)n >= sizeof(path))
++		return 0;
++	/* An empty list would let every file through: treat it as missing. */
++	if (!map_file(path, &ids, &ids_end) || ids == ids_end)
++		return 0;
++	for (i = 3; i < argc; i++) {
++		/* "NAME" or "NAME=value" */
++		if (in_ids(argv[i], strcspn(argv[i], "="))) {
++			why("-D", argv[i], strcspn(argv[i], "="));
++			return 0;
++		}
++	}
++	if (!scan(argv[2], 0, &st))
++		return 0;
++	if (gcc)
++		printf("-include %s.post.h", prelude);
++	else
++		printf("-include-pch %s.pch", prelude);
++	for (m = fmt_macros; m < fmt_macros + ARRAY_SIZE(fmt_macros); m++) {
++		if (m->wanted)
++			printf(" -include %s", m->header);
++	}
++	putchar('\n');
++	return 0;
++}
+diff --git a/Kbuild b/Kbuild
+index a6a0192de..0ba67eded 100644
+--- a/Kbuild
++++ b/Kbuild
+@@ -5,14 +5,25 @@
+ # Prepare global headers and check sanity before descending into sub-directories
+ # ---------------------------------------------------------------------------
+ 
++# The headers below are made by "prepare", with the compiler flags of that
++# moment. Some architectures add flags after that (arm64 and others take the
++# stack protector's offset from asm-offsets.h, see stack_protector_prepare),
++# and the sub-makes that run later, with need-prelude=1, see those flags. If
++# they could remake these files, the changed command line would rebuild them
++# on every build, and again, with the old flags, on the next "prepare". For
++# those sub-makes they are therefore plain headers, with no rule.
++prepare-rules := $(if $(need-prelude),,y)
++
+ # Generate bounds.h
+ 
+ bounds-file := include/generated/bounds.h
+ 
+ targets := kernel/bounds.s
+ 
++ifdef prepare-rules
+ $(bounds-file): kernel/bounds.s FORCE
+ 	$(call filechk,offsets,__LINUX_BOUNDS_H__)
++endif
+ 
+ # Generate timeconst.h
+ 
+@@ -20,8 +31,10 @@ timeconst-file := include/generated/timeconst.h
+ 
+ filechk_gentimeconst = echo $(CONFIG_HZ) | bc -q $<
+ 
++ifdef prepare-rules
+ $(timeconst-file): kernel/time/timeconst.bc FORCE
+ 	$(call filechk,gentimeconst)
++endif
+ 
+ # Generate asm-offsets.h
+ 
+@@ -29,10 +42,12 @@ offsets-file := include/generated/asm-offsets.h
+ 
+ targets += arch/$(SRCARCH)/kernel/asm-offsets.s
+ 
++ifdef prepare-rules
+ arch/$(SRCARCH)/kernel/asm-offsets.s: $(timeconst-file) $(bounds-file)
+ 
+ $(offsets-file): arch/$(SRCARCH)/kernel/asm-offsets.s FORCE
+ 	$(call filechk,offsets,__ASM_OFFSETS_H__)
++endif
+ 
+ # Generate rq-offsets.h
+ 
+@@ -40,10 +55,12 @@ rq-offsets-file := include/generated/rq-offsets.h
+ 
+ targets += kernel/sched/rq-offsets.s
+ 
++ifdef prepare-rules
+ kernel/sched/rq-offsets.s: $(offsets-file)
+ 
+ $(rq-offsets-file): kernel/sched/rq-offsets.s FORCE
+ 	$(call filechk,offsets,__RQ_OFFSETS_H__)
++endif
+ 
+ # Check for missing system calls
+ 
+@@ -84,6 +101,140 @@ targets += $(atomic-checks)
+ $(atomic-checks): $(obj)/.checked-%: include/linux/atomic/%  FORCE
+ 	$(call if_changed,check_sha1)
+ 
++# Precompile the prelude (include/linux/prelude.h), once for objects that are
++# built in and once for objects that go into modules, and each of the two a
++# second time with -DDEBUG: many directories build with "ccflags-y += -DDEBUG"
++# (one object in ten in an allmodconfig build), and with DEBUG defined the
++# print headers mean something else, so those objects need a prelude of their
++# own. This is a step of its own ("prelude", see the top-level Makefile), run
++# after "prepare".
++#
++# It is compiled with exactly the flags of an object that has no per-directory
++# or per-file flags, minus the per-file names. The flags it was built with are
++# saved next to it so that scripts/Makefile.lib can tell which objects are
++# compiled the same way, and so are the names found in the headers it read,
++# for scripts/basic/prelude-ok.
++
++ifdef need-prelude
++
++prelude-suffix := .pch
++
++prelude-pch := $(patsubst %,include/generated/prelude-%$(prelude-suffix), \
++		 kernel kernel-debug $(if $(CONFIG_MODULES),module module-debug))
++
++# include/generated/prelude-kernel, for the files that sit next to the
++# precompiled one
++prelude-stem = $(@:$(prelude-suffix)=)
++
++targets += $(prelude-pch)
++
++$(prelude-pch): private basename_flags :=
++$(prelude-pch): private modname_flags :=
++$(prelude-pch): private modfile_flags :=
++$(prelude-pch): private part-of-builtin := y
++$(prelude-pch): private part-of-module :=
++include/generated/prelude-module$(prelude-suffix) \
++include/generated/prelude-module-debug$(prelude-suffix): private part-of-builtin :=
++include/generated/prelude-module$(prelude-suffix) \
++include/generated/prelude-module-debug$(prelude-suffix): private part-of-module := y
++include/generated/prelude-kernel-debug$(prelude-suffix) \
++include/generated/prelude-module-debug$(prelude-suffix): private ccflags-y += -DDEBUG
++
++# What is compiled, and with which flags.
++prelude-src    = $<
++prelude-cflags = $(c_flags)
++prelude-gen-src =
++
++prelude-cflags-nodep = $(filter-out -Wp$(comma)-MMD$(comma)%,$(prelude-cflags))
++
++# Does any code in the prelude's headers use the macro $1 (pr_fmt, dev_fmt)?
++# Parse them once more with the macro set to a call of a function that does
++# not exist: that only compiles if nothing expands it. If so, a file that
++# defines the macro itself needs nothing more than the default removed first,
++# and gets the one-line header written here. See scripts/basic/prelude-ok.c.
++#
++# The header is left alone if it is already there: objects that use it
++# depend on it, and its content never changes.
++prelude-undef = \
++	if $(CC) $(prelude-cflags-nodep) -fsyntax-only \
++		'-D$1(fmt)=__prelude_must_not_use_$1(fmt)' -x c-header $(prelude-src) 2>/dev/null; then \
++		[ -e $(prelude-stem).undef-$1.h ] || echo '$(pound)undef $1' > $(prelude-stem).undef-$1.h; \
++	else \
++		rm -f $(prelude-stem).undef-$1.h; \
++	fi
++
++# The names that appear in the headers the prelude read, for prelude-ok.
++# Why temporary files instead of one pipeline: the shell only sees the exit
++# status of a pipeline's last command, and a list cut short by an unreadable
++# header would let files through that must not take the prelude.
++#
++# The per-file names (KBUILD_MODNAME and friends) are given to every object
++# with -D but not to the prelude, which is fine as long as the headers only
++# use them inside macros. A header that tests one of them with #if would
++# silently be parsed wrongly, so that stops the build here.
++prelude-ids = \
++	sed -e 's/\\$$//' -e 's/^[^:]*://' $(depfile) > $@.lst; \
++	if xargs grep -n -E '^[[:space:]]*$(pound)[[:space:]]*(if|ifdef|ifndef|elif)[^/]*[^A-Za-z0-9_](__)?KBUILD_(BASENAME|MODNAME|MODFILE)([^A-Za-z0-9_]|$$)' < $@.lst >&2; then \
++		echo 'prelude: a header tests a per-file name (see above)' >&2; exit 1; \
++	fi; \
++	xargs $(objtree)/scripts/basic/prelude-ok --ids < $@.lst > $@.txt; \
++	LC_ALL=C sort -u $@.txt > $(prelude-stem).ids; \
++	test -s $(prelude-stem).ids; \
++	rm -f $@.lst $@.txt
++
++# Clang: what a prelude header DEFINES has to come out of the precompiled
++# header the way it comes out of the text, and it does not always. A variable
++# with a section attribute and a starting value is emitted read-only when it
++# comes out of a precompiled header; later variables in that section are then
++# refused, which is loud and makes the file fall back, but the header's own
++# variable is wrong without a word. So an empty file is compiled twice here,
++# with the prelude as text and with the precompiled one, and every section
++# must have the same type and flags in both objects, or the build stops.
++# Sections called .discard.* are left out: the linker drops them, and with
++# CONFIG_CFI core headers do define such variables there.
++prelude-sec-list = $(READELF) -SW $1 | sed -n 's/^ *\[ *[0-9][0-9]*\] *//p' | \
++	$(AWK) '$$1 !~ /^\.(rela?\.)?discard\./ { print $$1, $$2, (NF > 9 ? $$7 : "-") }' | LC_ALL=C sort
++
++prelude-sections = \
++	: > $@.e.c; \
++	$(CC) $(prelude-cflags-nodep) -include $(prelude-src) -c -o $@.t.o $@.e.c; \
++	$(CC) $(prelude-cflags-nodep) -include-pch $@ -c -o $@.p.o $@.e.c; \
++	$(call prelude-sec-list,$@.t.o) > $@.t.txt; \
++	$(call prelude-sec-list,$@.p.o) > $@.p.txt; \
++	test -s $@.t.txt; \
++	if ! cmp -s $@.t.txt $@.p.txt; then \
++		echo 'prelude: a section comes out of the precompiled header differently (as text: "<", precompiled: ">")' >&2; \
++		diff $@.t.txt $@.p.txt >&2; \
++		exit 1; \
++	fi; \
++	rm -f $@.e.c $@.t.o $@.p.o $@.t.txt $@.p.txt
++
++quiet_cmd_cc_pch = PCH     $@
++      cmd_cc_pch = $(prelude-gen-src) \
++	$(CC) $(prelude-cflags) -x c-header -o $@ $(prelude-src); \
++	$(prelude-ids); \
++	$(call prelude-undef,pr_fmt); \
++	$(call prelude-undef,dev_fmt); \
++	$(if $(CONFIG_CC_IS_CLANG),$(prelude-sections);) \
++	printf '%s\n' 'prelude-flags-$(prelude-variant) := $(call escsq,$(prelude-obj-flags))' \
++		> $(prelude-stem).mk
++
++# Why autoconf.h is named: the precompiled header holds every CONFIG_ macro,
++# so it has to be made again whenever the configuration changes, whichever
++# option it was. Clang refuses a precompiled header when a file it read has
++# changed since. fixdep removes autoconf.h from the recorded dependencies.
++# prelude-ok makes the list of names.
++$(prelude-pch): include/linux/prelude.h include/generated/autoconf.h scripts/basic/prelude-ok FORCE
++	$(call if_changed_dep,cc_pch)
++
++endif
++
++PHONY += prelude
++prelude: $(prelude-pch)
++	@:
++
++clean-files += include/generated/prelude-*
++
+ # A phony target that depends on all the preparation targets
+ 
+ PHONY += prepare
+diff --git a/Makefile b/Makefile
+index f60562fdd..b34a21555 100644
+--- a/Makefile
++++ b/Makefile
+@@ -1224,6 +1224,15 @@ KBUILD_AFLAGS   += $(KAFLAGS)
+ KBUILD_CFLAGS   += $(KCFLAGS)
+ KBUILD_RUSTFLAGS += $(KRUSTFLAGS)
+ 
++# Precompiled prelude (include/linux/prelude.h): opt in with KBUILD_PRELUDE=1.
++# The sub-makes that compile objects are told with need-prelude=1, from the
++# "prelude" step on; anything built earlier cannot use it.
++ifeq ($(KBUILD_PRELUDE),1)
++ifdef CONFIG_CC_IS_CLANG
++prelude-arg := need-prelude=1
++endif
++endif
++
+ KBUILD_LDFLAGS_MODULE += --build-id=sha1
+ LDFLAGS_vmlinux += --build-id=sha1
+ 
+@@ -1423,6 +1432,15 @@ ifdef CONFIG_RUST
+ 	$(Q)$(MAKE) $(build)=rust
+ endif
+ 
++# The precompiled prelude is made after "prepare", not as a part of it: some
++# architectures only complete KBUILD_CFLAGS in a rule that hangs off prepare
++# (stack_protector_prepare), and the prelude has to be compiled with the
++# flags the objects get.
++prelude:
++ifdef prelude-arg
++	$(Q)$(MAKE) $(build)=. $(prelude-arg) prelude
++endif
++
+ PHONY += remove-stale-files
+ remove-stale-files:
+ 	$(Q)$(srctree)/scripts/remove-stale-files
+@@ -1765,7 +1783,7 @@ endif
+ modules: modules_prepare
+ 
+ # Target to prepare building external modules
+-modules_prepare: prepare
++modules_prepare: prepare prelude
+ 	$(Q)$(MAKE) $(build)=scripts scripts/module.lds
+ 
+ endif # CONFIG_MODULES
+@@ -2239,9 +2257,12 @@ prepare: outputmakefile
+ # tweaks to this spot to avoid wrong language settings when running
+ # make menuconfig etc.
+ # Error messages still appears in the original language
++PHONY += prelude
++prelude: prepare
++
+ PHONY += $(build-dir)
+-$(build-dir): prepare
+-	$(Q)$(MAKE) $(build)=$@ need-builtin=1 need-modorder=1 $(single-goals)
++$(build-dir): prelude
++	$(Q)$(MAKE) $(build)=$@ need-builtin=1 need-modorder=1 $(prelude-arg) $(single-goals)
+ 
+ clean-dirs := $(addprefix _clean_, $(clean-dirs))
+ PHONY += $(clean-dirs) clean
+diff --git a/include/linux/prelude.h b/include/linux/prelude.h
+new file mode 100644
+index 000000000..f11581754
+--- /dev/null
++++ b/include/linux/prelude.h
+@@ -0,0 +1,43 @@
++/* SPDX-License-Identifier: GPL-2.0 */
++/*
++ * The prelude: headers that nearly every kernel source file ends up
++ * including, directly or through other headers.
++ *
++ * With KBUILD_PRELUDE=1 the build precompiles this file once and loads the
++ * result in front of every source file that is eligible (see
++ * scripts/basic/prelude-ok.c), instead of parsing the same text again for
++ * every file. Nothing changes for a file that is not eligible, and nothing
++ * changes at all when the feature is off.
++ *
++ * Never include this file from source code.
++ *
++ * A header belongs here if most files include it anyway and it is expensive
++ * to parse. Adding one makes every eligible file depend on it, and its code
++ * must not use anything that belongs to the including file (KBUILD_MODNAME,
++ * pr_fmt): the build checks both.
++ */
++#include <linux/kernel.h>
++#include <linux/sched.h>
++#include <linux/slab.h>
++#include <linux/module.h>
++#include <linux/fs.h>
++#include <linux/mm.h>
++#include <linux/device.h>
++#include <linux/sched/signal.h>
++#include <linux/interrupt.h>
++#include <linux/uaccess.h>
++
++/* included by about half of all files or more */
++#include <linux/highmem.h>
++#include <linux/memcontrol.h>
++#include <linux/bio.h>
++#include <linux/cgroup.h>
++#include <linux/scatterlist.h>
++#include <linux/dma-mapping.h>
++#include <linux/property.h>
++#include <linux/seq_file.h>
++#include <linux/io.h>
++#include <linux/of.h>
++#include <linux/writeback.h>
++#include <linux/kernel_stat.h>
++#include <linux/file.h>
+diff --git a/scripts/Makefile.lib b/scripts/Makefile.lib
+index 19e96b30a..6d809b24c 100644
+--- a/scripts/Makefile.lib
++++ b/scripts/Makefile.lib
+@@ -262,8 +262,80 @@ quiet_cmd_save_c_flags =
+       cmd_save_c_flags = printf '\n%s\n' 'saved_c_flags_$@ := $(call escsq,$(saved_c_flags))' >> $(dot-target).cmd
+ endif
+ 
++# Precompiled prelude (KBUILD_PRELUDE=1): include/linux/prelude.h is parsed
++# once and loaded in front of every object that is compiled the way the
++# prelude was. Other objects, and everything that is not a compile to an
++# object file, are unaffected.
++#
++# An object is tried with the prelude when:
++#  - its flags are the prelude's flags (see the top-level Kbuild), where
++#    include paths, warning options and the per-file names may differ and
++#    the object may have extra -D options;
++#  - scripts/basic/prelude-ok finds that neither those extra -D macros nor
++#    the macros the source file sets before its #include lines can change
++#    what the prelude's headers mean;
++#  - it is not switched off with PRELUDE_obj.o := n or PRELUDE := n.
++#
++# A file can still clash with the prelude in a way the checks above cannot
++# see, for example by using a name that a prelude header defines as a macro.
++# That is always a compile error, never a silent difference, so such a file
++# is simply compiled again the normal way and only that result counts.
++ifdef need-prelude
++
++# Four preludes: for built-in and for module objects, each also with -DDEBUG.
++prelude-variant   = $(if $(part-of-module),module,kernel)$(if $(filter -DDEBUG,$(_c_flags)),-debug)
++prelude-file      = $(objtree)/include/generated/prelude-$(prelude-variant)
++# An include path given as two words ("ccflags-y += -I $(src)") is joined
++# first, so that it is left out like one given as -I$(src).
++prelude-key       = $(sort $(filter-out -I% -W% -DKBUILD_MODFILE=%, \
++			   $(subst $(space)-I$(space),$(space)-I,$(space)$(strip $1))) \
++			   $(filter -Wa$(comma)% -Wp$(comma)% -Wl$(comma)%, $1))
++prelude-obj-flags = $(strip $(call prelude-key,$(_c_flags) $(modkern_cflags)))
++prelude-ref-flags = $(prelude-flags-$(prelude-variant))
++# Flag words are compared with $(filter-out), where % is a wildcard.
++prelude-pat       = $(subst %,\%,$1)
++prelude-extra     = $(filter-out $(call prelude-pat,$(prelude-ref-flags)),$(prelude-obj-flags))
++prelude-defines   = $(foreach d,$(patsubst -D%,%,$(prelude-extra)),'$(call escsq,$(firstword $(subst =, ,$d)))')
++prelude-enabled   = $(and $(prelude-ref-flags), \
++			  $(patsubst n%,,$(PRELUDE_$(target-stem).o)$(PRELUDE)y), \
++			  $(if $(filter-out $(call prelude-pat,$(prelude-obj-flags)),$(prelude-ref-flags)),,y), \
++			  $(if $(filter-out -D%,$(prelude-extra)),,y))
++
++-include $(objtree)/include/generated/prelude-kernel.mk
++-include $(objtree)/include/generated/prelude-module.mk
++-include $(objtree)/include/generated/prelude-kernel-debug.mk
++-include $(objtree)/include/generated/prelude-module-debug.mk
++
++# How the attempt with the prelude is compiled.
++#
++# Clang: the normal command plus the options prelude-ok prints. A macro
++# redefinition is made an error for the attempt: it is how a clash with the
++# prelude shows (a header of the file's own that defines pr_fmt, say), and
++# without CONFIG_WERROR it would only be a new warning.
++prelude-ok-flags  =
++prelude-attempt   = cc_o_c $$prelude -Werror=macro-redefined
++
++# The compiler's messages from the attempt with the prelude are shown only if
++# that attempt is the one that counts.
++cmd_cc_o_c_prelude = \
++	cc_o_c() { $(CC) $(c_flags) "$$@" -c -o $@ $<; }; \
++	prelude=`$(objtree)/scripts/basic/prelude-ok $(prelude-ok-flags) $(prelude-file) $< $(prelude-defines)`; \
++	if [ -z "$$prelude" ]; then \
++		cc_o_c; \
++	elif prelude_msg=`$(prelude-attempt) 2>&1`; then \
++		[ -z "$$prelude_msg" ] || printf '%s\n' "$$prelude_msg" >&2; \
++	else \
++		cc_o_c; \
++	fi
++
++endif
++
++# An object for which the prelude was considered depends on the program that
++# decided: when prelude-ok changes, the answer may.
++cmd_gen_preludedep = $(if $(prelude-enabled), { echo ; echo '$@: $$(wildcard $(objtree)/scripts/basic/prelude-ok)' ; } >> $(dot-target).cmd)
++
+ quiet_cmd_cc_o_c = CC $(quiet_modtag)  $@
+-      cmd_cc_o_c = $(CC) $(c_flags) -c -o $@ $< \
++      cmd_cc_o_c = $(if $(prelude-enabled),$(cmd_cc_o_c_prelude),$(CC) $(c_flags) -c -o $@ $<) \
+ 		$(cmd_ld_single) \
+ 		$(cmd_objtool)
+ 
+@@ -273,6 +345,7 @@ define rule_cc_o_c
+ 	$(call cmd,checksrc)
+ 	$(call cmd,checkdoc)
+ 	$(call cmd,gen_objtooldep)
++	$(call cmd,gen_preludedep)
+ 	$(call cmd,gen_symversions_c)
+ 	$(call cmd,record_mcount)
+ 	$(call cmd,warn_shared_object)
+diff --git a/scripts/clang-tools/gen_compile_commands.py b/scripts/clang-tools/gen_compile_commands.py
+index 8d14b81ef..199abac9e 100755
+--- a/scripts/clang-tools/gen_compile_commands.py
++++ b/scripts/clang-tools/gen_compile_commands.py
+@@ -171,6 +171,11 @@ def process_line(root_directory, command_prefix, file_path):
+     # is not interepreted by Make, so this code replaces the escaped version
+     # with '#'.
+     prefix = command_prefix.replace('$(pound)', '#')
++    # An object that may take the precompiled prelude is compiled through a
++    # shell function (cmd_cc_o_c_prelude in scripts/Makefile.lib). Keep only
++    # the compiler command inside it.
++    if prefix.startswith('cc_o_c() { '):
++        prefix = prefix[len('cc_o_c() { '):].replace(' "$$@"', '')
+ 
+     # Return the canonical path, eliminating any symbolic links encountered in the path.
+     abs_path = os.path.realpath(os.path.join(root_directory, file_path))
+diff --git a/Kbuild b/Kbuild
+index 0ba67eded..8892af85a 100644
+--- a/Kbuild
++++ b/Kbuild
+@@ -114,10 +114,15 @@ $(atomic-checks): $(obj)/.checked-%: include/linux/atomic/%  FORCE
+ # saved next to it so that scripts/Makefile.lib can tell which objects are
+ # compiled the same way, and so are the names found in the headers it read,
+ # for scripts/basic/prelude-ok.
++#
++# Clang loads a precompiled header with an option of its own, at any point
++# before the source file. GCC only takes one in place of the first header it
++# is asked to read, so there the precompiled file also holds the headers every
++# object starts with (kconfig.h, compiler_types.h); see "GCC" below.
+ 
+ ifdef need-prelude
+ 
+-prelude-suffix := .pch
++prelude-suffix := $(if $(CONFIG_CC_IS_GCC),.h.gch,.pch)
+ 
+ prelude-pch := $(patsubst %,include/generated/prelude-%$(prelude-suffix), \
+ 		 kernel kernel-debug $(if $(CONFIG_MODULES),module module-debug))
+@@ -141,9 +146,35 @@ include/generated/prelude-kernel-debug$(prelude-suffix) \
+ include/generated/prelude-module-debug$(prelude-suffix): private ccflags-y += -DDEBUG
+ 
+ # What is compiled, and with which flags.
++#
++# GCC: a generated header that starts with the two headers every object is
++# given with -include, so that it can stand in front of them (the compiler
++# then skips them as already seen). compiler-version.h stays outside: it
++# refuses to be included twice, and it is empty. The -include options
++# themselves are taken out for this compile.
++ifdef CONFIG_CC_IS_GCC
++prelude-src    = $(prelude-stem).h
++prelude-cflags = $(subst -include $(srctree)/include/linux/compiler-version.h,, \
++		 $(subst -include $(srctree)/include/linux/kconfig.h,, \
++		 $(subst -include $(srctree)/include/linux/compiler_types.h,, \
++		 $(c_flags))))
++# Written only when its text changes: every object that takes the prelude
++# depends on it.
++# An -include option that is still there after the three known ones are taken
++# out would be read before the header that is to be precompiled, and GCC
++# would then never use the result (without saying so).
++prelude-gen-src = \
++	$(if $(filter -include,$(prelude-cflags)),echo 'prelude: an -include option this rule does not know about' >&2; exit 1;) \
++	{ echo '$(pound)include <linux/kconfig.h>'; \
++	  echo '$(pound)include <linux/compiler_types.h>'; \
++	  echo '$(pound)include <linux/prelude.h>'; } > $@.tmp; \
++	if cmp -s $@.tmp $(prelude-src); then rm -f $@.tmp; \
++	else mv -f $@.tmp $(prelude-src); fi;
++else
+ prelude-src    = $<
+ prelude-cflags = $(c_flags)
+ prelude-gen-src =
++endif
+ 
+ prelude-cflags-nodep = $(filter-out -Wp$(comma)-MMD$(comma)%,$(prelude-cflags))
+ 
+@@ -182,6 +213,72 @@ prelude-ids = \
+ 	test -s $(prelude-stem).ids; \
+ 	rm -f $@.lst $@.txt
+ 
++# GCC: what has to follow the precompiled header, in <prelude>.post.h.
++#
++# 1. Global register variables. GCC forgets that a register holds a global
++#    variable when the declaration comes out of a precompiled header (see
++#    scripts/basic/prelude-ok.c, --regs); a second variable in the same
++#    register reminds it. Nothing about this is taken on trust:
++#     - the list is checked against the compiler: read as plain text after
++#       the same headers, every one of these lines must draw the warning
++#       that the register already holds a global variable. If the count is
++#       off, a line names a register the headers do not use, or this
++#       compiler does not warn, and the build stops;
++#     - then the same lines are tried after the precompiled header. No
++#       warning: this compiler forgets, and the lines are needed. One
++#       warning per line: it remembers (a compiler in which this is fixed),
++#       and the lines are left out. Anything else stops the build, and so
++#       does a compiler that does not load the precompiled header in this
++#       test ("-H" has to report it as used).
++#
++# 2. The per-file names. GCC refuses a precompiled header when a macro given
++#    with -D is named anywhere in it, and core headers do name KBUILD_MODNAME
++#    and friends. Objects that take the prelude are therefore given
++#    -D__prelude_KBUILD_MODNAME=... instead (scripts/Makefile.lib), and the
++#    usual names are defined here, after the precompiled header.
++#
++# Written only when its text changes, like the header above.
++prelude-names := KBUILD_BASENAME KBUILD_MODNAME __KBUILD_MODNAME KBUILD_MODFILE
++
++prelude-regs-msg := used for multiple global register variables
++
++prelude-post = \
++	$(CC) $(prelude-cflags-nodep) -E -x c -o $@.i $(prelude-src); \
++	$(objtree)/scripts/basic/prelude-ok --regs $@.i > $@.regs; \
++	cat $@.i $@.regs > $@.chk.i; \
++	LC_ALL=C $(CC) $(prelude-cflags-nodep) -Wno-error -fsyntax-only $@.chk.i 2> $@.chk.txt || \
++		{ cat $@.chk.txt >&2; exit 1; }; \
++	want=`grep -c . $@.regs || :`; \
++	got=`grep -c '$(prelude-regs-msg)' $@.chk.txt || :`; \
++	if [ "$$want" != "$$got" ]; then \
++		echo "prelude: $$want global register variable(s) found, the compiler confirms $$got" >&2; \
++		exit 1; \
++	fi; \
++	: > $@.e.c; \
++	LC_ALL=C $(CC) -include $(prelude-src) $(filter-out -Wp$(comma)-MMD$(comma)%,$(c_flags)) \
++		-include $@.regs -H -Winvalid-pch -Wno-error -fsyntax-only $@.e.c 2> $@.chk.txt || \
++		{ cat $@.chk.txt >&2; exit 1; }; \
++	if ! grep -q '^! .*\.gch$$' $@.chk.txt; then \
++		echo "prelude: the compiler does not load $@" >&2; \
++		grep -v '^[.!x]' $@.chk.txt >&2; \
++		exit 1; \
++	fi; \
++	got=`grep -c '$(prelude-regs-msg)' $@.chk.txt || :`; \
++	if [ "$$got" = 0 ]; then \
++		mv -f $@.regs $@.post; \
++	elif [ "$$got" = "$$want" ]; then \
++		: > $@.post; \
++	else \
++		echo "prelude: after the precompiled header the compiler knows $$got of $$want global register variable(s)" >&2; \
++		exit 1; \
++	fi; \
++	rm -f $@.i $@.regs $@.chk.i $@.chk.txt $@.e.c; \
++	for n in $(prelude-names); do \
++		printf '$(pound)ifdef __prelude_%s\n$(pound)define %s __prelude_%s\n$(pound)endif\n' $$n $$n $$n; \
++	done >> $@.post; \
++	if cmp -s $@.post $(prelude-stem).post.h; then rm -f $@.post; \
++	else mv -f $@.post $(prelude-stem).post.h; fi
++
+ # Clang: what a prelude header DEFINES has to come out of the precompiled
+ # header the way it comes out of the text, and it does not always. A variable
+ # with a section attribute and a starting value is emitted read-only when it
+@@ -215,6 +312,7 @@ quiet_cmd_cc_pch = PCH     $@
+ 	$(prelude-ids); \
+ 	$(call prelude-undef,pr_fmt); \
+ 	$(call prelude-undef,dev_fmt); \
++	$(if $(CONFIG_CC_IS_GCC),$(prelude-post);) \
+ 	$(if $(CONFIG_CC_IS_CLANG),$(prelude-sections);) \
+ 	printf '%s\n' 'prelude-flags-$(prelude-variant) := $(call escsq,$(prelude-obj-flags))' \
+ 		> $(prelude-stem).mk
+@@ -222,8 +320,9 @@ quiet_cmd_cc_pch = PCH     $@
+ # Why autoconf.h is named: the precompiled header holds every CONFIG_ macro,
+ # so it has to be made again whenever the configuration changes, whichever
+ # option it was. Clang refuses a precompiled header when a file it read has
+-# changed since. fixdep removes autoconf.h from the recorded dependencies.
+-# prelude-ok makes the list of names.
++# changed since; GCC does not check. fixdep removes autoconf.h from the
++# recorded dependencies.
++# prelude-ok makes the list of names (and, for GCC, the register lines).
+ $(prelude-pch): include/linux/prelude.h include/generated/autoconf.h scripts/basic/prelude-ok FORCE
+ 	$(call if_changed_dep,cc_pch)
+ 
+diff --git a/Makefile b/Makefile
+index b34a21555..141809e99 100644
+--- a/Makefile
++++ b/Makefile
+@@ -1227,9 +1227,22 @@ KBUILD_RUSTFLAGS += $(KRUSTFLAGS)
+ # Precompiled prelude (include/linux/prelude.h): opt in with KBUILD_PRELUDE=1.
+ # The sub-makes that compile objects are told with need-prelude=1, from the
+ # "prelude" step on; anything built earlier cannot use it.
++#
++# GCC does not check whether a precompiled header is older than the headers
++# it was made from (Clang does). The kernel's own build always brings the
++# prelude up to date before it compiles anything with it; a build of external
++# modules does not, so with GCC those are compiled the normal way.
++#
++# Not with GCC plugins either: in a build with the latent entropy, stack
++# erasing and structure layout plugins, GCC crashed on half of the files once
++# a precompiled header was loaded (internal errors and segmentation faults in
++# several passes). The fallback to the normal compile hides that, but a
++# compiler in that state is not something to build on.
+ ifeq ($(KBUILD_PRELUDE),1)
+ ifdef CONFIG_CC_IS_CLANG
+ prelude-arg := need-prelude=1
++else ifeq ($(CONFIG_CC_IS_GCC)$(KBUILD_EXTMOD)$(CONFIG_GCC_PLUGINS),y)
++prelude-arg := need-prelude=1
+ endif
+ endif
+ 
+diff --git a/scripts/Makefile.lib b/scripts/Makefile.lib
+index 6d809b24c..45486159c 100644
+--- a/scripts/Makefile.lib
++++ b/scripts/Makefile.lib
+@@ -312,8 +312,34 @@ prelude-enabled   = $(and $(prelude-ref-flags), \
+ # redefinition is made an error for the attempt: it is how a clash with the
+ # prelude shows (a header of the file's own that defines pr_fmt, say), and
+ # without CONFIG_WERROR it would only be a new warning.
++#
++# GCC (see the top-level Kbuild for the reasons):
++#  - the precompiled header has to be the first thing the compiler reads, so
++#    "-include <prelude>.h" goes in front of everything;
++#  - the per-file names are given as -D__prelude_KBUILD_MODNAME=... and so
++#    on; <prelude>.post.h, which prelude-ok adds, defines the usual names
++#    from them;
++#  - GCC has no option that turns only a macro redefinition into an error,
++#    so every warning is one for the attempt. A file that warns is then
++#    compiled the normal way, where the warning is shown as usual. A
++#    precompiled header that GCC will not take is an error too
++#    (-Winvalid-pch), instead of being read as text without a word;
++#  - the first error ends the attempt (-Wfatal-errors): it is going to be
++#    thrown away;
++#  - GCC leaves the headers that came in through the precompiled one out of
++#    the object's dependencies unless it is told not to (-fpch-deps).
++ifdef CONFIG_CC_IS_GCC
++prelude-ok-flags  = --gcc
++prelude-rename    = $(patsubst -DKBUILD_BASENAME=%,-D__prelude_KBUILD_BASENAME=%, \
++		    $(patsubst -DKBUILD_MODNAME=%,-D__prelude_KBUILD_MODNAME=%, \
++		    $(patsubst -D__KBUILD_MODNAME=%,-D__prelude___KBUILD_MODNAME=%, \
++		    $(patsubst -DKBUILD_MODFILE=%,-D__prelude_KBUILD_MODFILE=%,$1))))
++prelude-attempt   = $(CC) -include $(prelude-file).h $(call prelude-rename,$(c_flags)) \
++		    $$prelude -Werror -Winvalid-pch -Wfatal-errors -fpch-deps -c -o $@ $<
++else
+ prelude-ok-flags  =
+ prelude-attempt   = cc_o_c $$prelude -Werror=macro-redefined
++endif
+ 
+ # The compiler's messages from the attempt with the prelude are shown only if
+ # that attempt is the one that counts.

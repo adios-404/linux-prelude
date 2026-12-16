@@ -1,0 +1,89 @@
+diff --git a/include/linux/netdevice.h b/include/linux/netdevice.h
+index 435be7880..c4e8aec0b 100644
+--- a/include/linux/netdevice.h
++++ b/include/linux/netdevice.h
+@@ -4092,9 +4092,10 @@ static inline void netdev_reset_queue(struct net_device *dev_queue)
+ static inline u16 netdev_cap_txqueue(struct net_device *dev, u16 queue_index)
+ {
+ 	if (unlikely(queue_index >= dev->real_num_tx_queues)) {
+-		net_warn_ratelimited("%s selects TX queue %d, but real number of TX queues is %d\n",
+-				     dev->name, queue_index,
+-				     dev->real_num_tx_queues);
++		net_ratelimited_function(printk, KERN_WARNING
++					 "%s selects TX queue %d, but real number of TX queues is %d\n",
++					 dev->name, queue_index,
++					 dev->real_num_tx_queues);
+ 		return 0;
+ 	}
+ 
+diff --git a/include/linux/skbuff.h b/include/linux/skbuff.h
+index cf6a8e64b..a732a97f2 100644
+--- a/include/linux/skbuff.h
++++ b/include/linux/skbuff.h
+@@ -2834,7 +2834,7 @@ static __always_inline void *__skb_pull(struct sk_buff *skb, unsigned int len)
+ 	if (unlikely(skb->len < skb->data_len)) {
+ #if defined(CONFIG_DEBUG_NET)
+ 		skb->len += len;
+-		pr_err("__skb_pull(len=%u)\n", len);
++		printk(KERN_ERR "__skb_pull(len=%u)\n", len);
+ 		skb_dump(KERN_ERR, skb, false);
+ #endif
+ 		BUG();
+diff --git a/include/linux/pagemap.h b/include/linux/pagemap.h
+index 73af18a37..d4a844879 100644
+--- a/include/linux/pagemap.h
++++ b/include/linux/pagemap.h
+@@ -659,11 +659,14 @@ static inline struct folio *filemap_alloc_folio_noprof(gfp_t gfp, unsigned int o
+ #define filemap_alloc_folio(...)				\
+ 	alloc_hooks(filemap_alloc_folio_noprof(__VA_ARGS__))
+ 
+-static inline struct page *__page_cache_alloc(gfp_t gfp)
++static inline struct page *__page_cache_alloc_noprof(gfp_t gfp)
+ {
+-	return &filemap_alloc_folio(gfp, 0, NULL)->page;
++	return &filemap_alloc_folio_noprof(gfp, 0, NULL)->page;
+ }
+ 
++#define __page_cache_alloc(...)					\
++	alloc_hooks(__page_cache_alloc_noprof(__VA_ARGS__))
++
+ static inline gfp_t readahead_gfp_mask(struct address_space *x)
+ {
+ 	return mapping_gfp_mask(x) | __GFP_NORETRY | __GFP_NOWARN;
+diff --git a/include/linux/bpf.h b/include/linux/bpf.h
+index a6976776e..b5e2fb677 100644
+--- a/include/linux/bpf.h
++++ b/include/linux/bpf.h
+@@ -2645,10 +2645,8 @@ static inline bool bpf_map_flags_access_ok(u32 access_flags)
+ 	       (BPF_F_RDONLY_PROG | BPF_F_WRONLY_PROG);
+ }
+ 
+-static inline struct bpf_map_owner *bpf_map_owner_alloc(struct bpf_map *map)
+-{
+-	return kzalloc_obj(*map->owner, GFP_ATOMIC);
+-}
++/* A macro, so that the allocation is accounted to the caller's line. */
++#define bpf_map_owner_alloc(map)	kzalloc_obj(*(map)->owner, GFP_ATOMIC)
+ 
+ static inline void bpf_map_owner_free(struct bpf_map *map)
+ {
+diff --git a/include/linux/prelude.h b/include/linux/prelude.h
+index f11581754..122671b53 100644
+--- a/include/linux/prelude.h
++++ b/include/linux/prelude.h
+@@ -41,3 +41,15 @@
+ #include <linux/writeback.h>
+ #include <linux/kernel_stat.h>
+ #include <linux/file.h>
++
++/*
++ * Included by fewer files, but expensive for those: the page cache,
++ * networking, BPF and the two big bus headers.
++ */
++#include <linux/pagemap.h>
++#include <linux/netdevice.h>
++#include <linux/skbuff.h>
++#include <linux/bpf.h>
++#include <net/sock.h>
++#include <linux/pci.h>
++#include <linux/platform_device.h>

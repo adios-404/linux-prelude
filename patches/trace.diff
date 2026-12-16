@@ -1,0 +1,53 @@
+diff --git a/scripts/basic/prelude-ok.c b/scripts/basic/prelude-ok.c
+index 903cb2c05..818ef347c 100644
+--- a/scripts/basic/prelude-ok.c
++++ b/scripts/basic/prelude-ok.c
+@@ -35,7 +35,8 @@
+  * A macro can only matter to the prelude's headers if its name appears in
+  * them. So the file qualifies if none of the <macro> arguments and no macro
+  * that the file defines or undefines before its last #include is listed in
+- * <prelude>.ids.
++ * <prelude>.ids. Also turn away files that set CREATE_TRACE_POINTS:
++ * trace events can expose counter values in their format strings.
+  *
+  * pr_fmt and dev_fmt get special treatment because one file in ten starts
+  * with "#define pr_fmt(fmt) ...". The headers give both a default, so with
+@@ -199,6 +200,16 @@ static bool is(struct span w, const char *s)
+ 	return w.len == strlen(s) && !memcmp(w.s, s, w.len);
+ }
+ 
++/*
++ * TP_printk stringifies macro expansions for user space. A prelude can
++ * advance __COUNTER__ and change those strings even when none of the
++ * prelude headers mention CREATE_TRACE_POINTS.
++ */
++static bool conflicts(struct span name)
++{
++	return is(name, "CREATE_TRACE_POINTS") || in_ids(name.s, name.len);
++}
++
+ static struct fmt_macro *fmt_macro(struct span name)
+ {
+ 	struct fmt_macro *m;
+@@ -280,7 +291,7 @@ static void set_macro(bool undef, struct span name, struct scan_state *st)
+ 	struct fmt_macro *m = fmt_macro(name);
+ 
+ 	if (!m) {
+-		if (name.len && in_ids(name.s, name.len)) {
++		if (name.len && conflicts(name)) {
+ 			if (!st->pending)
+ 				why("sets", name.s, name.len);
+ 			st->pending = true;
+@@ -828,8 +839,10 @@ int main(int argc, char *argv[])
+ 		return 0;
+ 	for (i = 3; i < argc; i++) {
+ 		/* "NAME" or "NAME=value" */
+-		if (in_ids(argv[i], strcspn(argv[i], "="))) {
+-			why("-D", argv[i], strcspn(argv[i], "="));
++		struct span name = { argv[i], strcspn(argv[i], "=") };
++
++		if (conflicts(name)) {
++			why("-D", name.s, name.len);
+ 			return 0;
+ 		}
+ 	}

@@ -1,0 +1,41 @@
+#!/bin/bash
+# ccwrap: stands in for the kernel's CC so that every kernel C compile command is recorded.
+#
+#   make CC=/path/ccwrap ...           with these environment variables:
+#   KFH_REAL_CC   the real compiler (gcc, clang, aarch64-linux-gnu-gcc, ...)
+#   KFH_LOGDIR    folder that gets one file per recorded compile (NUL-separated: cwd, argv...)
+#   KFH_MODE      real      = just run the real compiler (used for "make prepare")
+#                 log-real  = record kernel C compiles, then run the real compiler
+#                 log-fail  = record kernel C compiles, then exit 1 without compiling
+#
+# Why log-fail: it lists every compile command of a big config (allmodconfig has ~25,000)
+# in minutes instead of hours, so a random sample can be measured. With "make -k" every
+# object is still attempted; only what is generated from linked objects is lost (the two
+# vdso-image-*.c files, *.mod.c, .vmlinux.export.c).
+#
+# Why the mode comes from the environment and not from the CC= string: Kbuild rebuilds an
+# object when its command line changes, and the environment is not part of the command line.
+#
+# A "kernel C compile" is: -c, -D__KERNEL__, an output ending in .o and a last argument
+# ending in .c. That leaves out cc-option probes (source /dev/null), -S (asm-offsets),
+# -E (linker scripts), assembly files and links, which all go straight to the real compiler.
+real=${KFH_REAL_CC:?KFH_REAL_CC not set}
+mode=${KFH_MODE:-real}
+if [ "$mode" != real ]; then
+	has_c=0 has_k=0 out="" prev="" last=""
+	for a in "$@"; do
+		case "$a" in
+		-c) has_c=1 ;;
+		-D__KERNEL__) has_k=1 ;;
+		esac
+		[ "$prev" = -o ] && out=$a
+		prev=$a
+		last=$a
+	done
+	if [ "$has_c" = 1 ] && [ "$has_k" = 1 ] && [ "${out%.o}" != "$out" ] && [ "${last%.c}" != "$last" ]; then
+		f="${KFH_LOGDIR:?KFH_LOGDIR not set}/$$-$RANDOM$RANDOM.cmd"
+		printf '%s\0' "$PWD" "$real" "$@" >"$f.tmp" && mv "$f.tmp" "$f"
+		[ "$mode" = log-fail ] && exit 1
+	fi
+fi
+exec "$real" "$@"
