@@ -161,7 +161,8 @@ def check_source(src, expected):
     tree = subprocess.check_output([*git, "write-tree"], text=True).strip()
     require(tree == expected, "unexpected Git tree")
     subprocess.run([*git, "diff", "--exit-code", "--quiet"], check=True)
-    require(not subprocess.check_output([*git, "ls-files", "--others"]), "unexpected files in source")
+    others = subprocess.check_output([*git, "ls-files", "--others"], text=True).split()
+    require(not others, "unexpected files in source: " + " ".join(others[:5]))
 
 
 def benchmark(args):
@@ -176,8 +177,11 @@ def benchmark(args):
     keep = ("PATH", "HOME", "TMPDIR", "KFH", "KFH_LLVM", "LD_LIBRARY_PATH", "BISON_PKGDATADIR",
             "PKG_CONFIG_PATH")
     env = {k: os.environ[k] for k in keep if k in os.environ}
+    # Why PYTHONDONTWRITEBYTECODE: where pigz is installed, Kbuild's gzip step runs
+    # scripts/jobserver-exec, whose import writes tools/lib/python/__pycache__ into the
+    # source tree (Kbuild's own Python steps set it too). Same for both builds.
     env.update(KFH_ONE_MAKE="1", KFH_CONFIG_TARGET_ONLY="1", KFH_CC=args.cc,
-               KFH_ARCH="x86_64", CCACHE_DISABLE="1", LC_ALL="C")
+               KFH_ARCH="x86_64", CCACHE_DISABLE="1", LC_ALL="C", PYTHONDONTWRITEBYTECODE="1")
     env.setdefault("KFH", str(Path.home() / "kfh"))
     compiler = args.cc
     if compiler == "clang":
